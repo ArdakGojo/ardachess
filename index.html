@@ -3,13 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>♛ MasterChess Pro — Advanced Chess & Analysis Platform</title>
+<title>MasterChess Pro — Liquid Glass Chess & Analysis Platform</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B0F17'/%3E%3Cpath d='M4 17.5h16v2H4zM5 15.8L3.5 8.5 8 11.5 12 5.5l4 6 4.5-3-1.5 7.3z' fill='%23fbbf24'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
-<link rel="stylesheet" href="css/style.css">
+<script src="https://www.google.com/recaptcha/api.js?render=6Ld-WTguAAAAANavVGOqi_bv4XUKbq07EU97jS0u" async defer></script>
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
-<body>
+<body class="theme-liquid-glass">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="mc-glass-filters"></defs></svg>
+<div class="lg-ambient-bg" aria-hidden="true"></div>
 <canvas id="winterSnowCanvas"></canvas>
 
 <!-- LOGIN -->
@@ -18,11 +25,30 @@
     <div class="logo">♛ MasterChess</div>
     <div class="subtitle">CHESS & ANALYSIS PLATFORM</div>
     <h2>Sign In</h2>
-    <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
+
+    <button type="button" id="googleSignInBtn" onclick="signInWithGoogle()" class="google-auth-btn">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <div class="auth-divider">or username / email</div>
+
+    <input type="text" id="loginUser" placeholder="Username or Email" autocomplete="username">
     <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+    <div id="loginRecaptchaBox" class="recaptcha-v3-note">🛡️ Protected by Google reCAPTCHA v3</div>
     <button onclick="doLogin()" class="primary">Sign In</button>
     <div id="loginError" class="error-msg"></div>
     <button onclick="showRegister()" class="link-btn">Don't have an account? Register →</button>
+    <button type="button" onclick="openPasswordResetModal()" class="link-btn" style="color:#7dd3fc;margin-top:0">🔑 Forgot Password? Reset via Email</button>
+    <button type="button" onclick="openBanAppealShortcut()" class="link-btn" style="color:#fbbf24;margin-top:0">📝 Banned? Submit or Check a Ban Appeal</button>
+    <div style="margin-top:10px">
+      <span id="fbAuthStatusLogin" class="fb-auth-badge"><span class="fb-dot-pulse"></span>Firebase Cloud Ready</span>
+    </div>
   </div>
 </div>
 
@@ -32,9 +58,24 @@
     <div class="logo">♛ MasterChess</div>
     <div class="subtitle">CHESS & ANALYSIS PLATFORM</div>
     <h2>Create Account</h2>
+
+    <button type="button" onclick="signInWithGoogle()" class="google-auth-btn">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Sign Up with Google</span>
+    </button>
+
+    <div class="auth-divider">or create username</div>
+
     <input type="text" id="regUser" placeholder="Username (min 3, no spaces)" autocomplete="username">
-    <input type="password" id="regPass" placeholder="Password (min 5, 1 Uppercase & 1 Special)" autocomplete="new-password">
+    <input type="email" id="regEmail" placeholder="Email address (must verify before playing)" autocomplete="email">
+    <input type="password" id="regPass" placeholder="Password (min 6, 1 Uppercase & 1 Special)" autocomplete="new-password">
     <input type="password" id="regPass2" placeholder="Confirm password" autocomplete="new-password">
+    <div id="registerRecaptchaBox" class="recaptcha-v3-note">🛡️ Protected by Google reCAPTCHA v3</div>
     <button onclick="doRegister()" class="primary">Register</button>
     <div id="regError" class="error-msg"></div>
     <button onclick="showLogin()" class="link-btn">← Already have an account? Sign In</button>
@@ -44,35 +85,138 @@
 <!-- MENU -->
 <div id="menuScreen" class="screen">
   <div class="menu-wrap">
-    <div class="winter-top-left-bar">
-      <button id="winterSnowBtn" class="winter-toggle-btn" onclick="toggleWinterSnow()" title="Toggle Winter Snow & Wind Effect">❄️ Snow & Wind: ON</button>
-      <button class="winter-toggle-btn" style="border-color:var(--gold);color:var(--gold)" onclick="openAchievementsModal()" title="100 Achievements & Gambits">🏅 100 Achievements</button>
-    </div>
-    <div class="user-bar">
-      <span class="uname" id="userBarName">Player</span>
-      <button onclick="openSettingsModal()" title="Game Settings, Language, Move Style, Board & Colorblind">⚙️ Settings</button>
-      <button onclick="openThemeModal()" title="Board Theme">🎨 Theme</button>
-      <button onclick="doLogout()" class="danger">Logout</button>
+    <div class="menu-top-header">
+      <div class="winter-top-left-bar">
+        <button id="liquidGlassBtn" class="winter-toggle-btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="toggleLiquidGlass()" title="Toggle Liquid Glass UI Theme">🫧 Glass</button>
+        <button id="yearSeasonBtn" class="winter-toggle-btn" style="border-color:#f472b6;color:#f9a8d4" onclick="openYearSeasonModal()" title="Switch Season of the Year (Spring, Summer, Autumn, Winter)">🌸 Season</button>
+        <button id="bgMusicToggleBtn" class="winter-toggle-btn" style="border-color:#a78bfa;color:#c4b5fd" onclick="openBgMusicModal()" title="Toggle & Choose Dynamic Chess Background Songs (14 Tracks)">🎵 Music: OFF</button>
+        <button id="winterSnowBtn" class="winter-toggle-btn" onclick="toggleWinterSnow()" title="Toggle Winter Snow & Wind Effect">❄️ Snow</button>
+        <button class="winter-toggle-btn" style="border-color:var(--gold);color:var(--gold)" onclick="openAchievementsModal()" title="100 Achievements & Gambits">🏅 Achievements</button>
+        <button class="winter-toggle-btn" style="border-color:#34d399;color:#34d399" onclick="openLeaderboardModal()" title="Firebase Global ELO & Ranked Leaderboard">🏆 Leaderboard</button>
+        <span id="fbMenuOnlineBadge" class="fb-auth-badge" onclick="showScreen('onlineScreen')" style="cursor:pointer" title="Live Online Players — Click to Play Online"><span class="fb-dot-pulse"></span><span id="fbOnlineCountText">1 Online</span></span>
+      </div>
+      <div class="user-bar">
+        <img id="userBarAvatar" class="user-avatar-mini" referrerpolicy="no-referrer" alt="Avatar">
+        <span id="userBarTitleBadge" class="chess-title-badge" style="display:none"></span>
+        <span id="userBarProBadge" class="pro-diamond-badge" style="display:none">💎 PRO</span>
+        <span class="uname" id="userBarName">Player</span>
+        <button onclick="openProMembershipModal()" class="gold" style="font-weight:900" title="MasterChess PRO Membership (Patreon Free Trial)">💎 PRO</button>
+        <button onclick="openFriendsModal()" title="Friends, Requests & Variant Challenges" style="position:relative">👥 Friends <span id="friendsNotifBadge" class="friends-notif-badge" style="display:none">0</span></button>
+        <button onclick="openLichessConnectModal()" title="Sync Official FIDE Rating & FIDE Title (GM/IM/FM/CM)">🏅 FIDE</button>
+        <button onclick="openAccountSecurityModal()" title="Username Change, Email Verification & Password Reset">🔐 Security</button>
+        <button onclick="openModeratorPortalShortcut()" title="Moderator & FairPlay Portal">👮 Mod</button>
+        <button onclick="openSettingsModal()" title="Game Settings, 20 Languages, Move Style, Board & Colorblind">⚙️ Settings</button>
+        <button onclick="openThemeModal()" title="Board Theme">🎨 Theme</button>
+        <button onclick="doLogout()" class="danger">Logout</button>
+      </div>
     </div>
     <div class="logo">♛ MasterChess</div>
-    <p class="tagline">PROFESSIONAL CHESS & RUTHLESS ANALYSIS PLATFORM</p>
+    <p class="tagline">LIQUID GLASS MULTIPLAYER CHESS & RUTHLESS ANALYSIS PLATFORM</p>
+    <div id="resumeMatchBanner" style="display:none;margin:10px auto 12px;max-width:620px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(16,185,129,0.22),rgba(56,189,248,0.18));border:1.5px solid #34d399;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(16,185,129,0.2)">
+      <div style="text-align:left">
+        <div style="font-size:13.5px;font-weight:900;color:#6ee7b7">♟️ Active Match In Progress!</div>
+        <div id="resumeMatchMeta" style="font-size:12px;color:#e2e8f0">Your game is waiting — click to jump right back in.</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="primary" onclick="resumeActiveMatch()" style="padding:7px 14px;font-weight:800">▶ Return to Match</button>
+        <button type="button" class="danger" onclick="abandonPausedMatch()" style="padding:7px 10px;font-size:12px">✕ Abandon</button>
+      </div>
+    </div>
     <div class="profile-bar">
-      <div class="profile-stat"><div class="value" id="menuElo">1200</div><div class="label">ELO (Casual/Online)</div></div>
+      <div class="profile-stat"><div class="value" id="menuElo">1200</div><div class="label">MasterChess ELO</div></div>
+      <div class="profile-stat" id="menuFideStat" onclick="openLichessConnectModal()" style="cursor:pointer" title="Click to verify & link your official FIDE ELO (stored separately from MasterChess ELO)"><div class="value" id="menuFideElo" style="color:#fbbf24">—</div><div class="label" id="menuFideLabel">🏅 FIDE ELO (Unlinked)</div></div>
       <div class="profile-stat"><div class="value" id="menuWins">0</div><div class="label">Wins</div></div>
       <div class="profile-stat"><div class="value" id="menuDraws">0</div><div class="label">Draws</div></div>
       <div class="profile-stat"><div class="value" id="menuLosses">0</div><div class="label">Losses</div></div>
-      <div class="profile-stat"><div class="value" id="menuRankVal" style="font-size:16px;color:var(--gold)">Cadet III</div><div class="label" id="menuRankRpLabel">0 RP (Ranked)</div></div>
+      <div class="profile-stat"><div class="value" id="menuRankVal" style="font-size:17px;color:var(--gold)">Cadet III</div><div class="label" id="menuRankRpLabel">0 RP (Ranked)</div></div>
     </div>
-    <div class="menu-grid">
-      <div class="menu-card ranked-card" onclick="openRankedScreen()"><span class="icon">⚔️</span><h3>Ranked Mode</h3><p id="menuRankSub">Cadet III • 0 RP (Affects Rank Only)</p></div>
-      <div class="menu-card fun-card" onclick="openCustomModesScreen()"><span class="icon">🎲</span><h3>Fun Modes</h3><p>Chaos, Card & Deathmatch (Unranked)</p></div>
-      <div class="menu-card" onclick="goToTimeControl()"><span class="icon">🤖</span><h3>Play vs Bot</h3><p>16 Bots: Charles (300) to BRILLIANT (3400 ELO)</p></div>
-      <div class="menu-card" onclick="showScreen('onlineScreen')"><span class="icon">🌐</span><h3>Play Online</h3><p>Localhost & P2P Quick Matchmaking (Affects ELO)</p></div>
-      <div class="menu-card" onclick="openTourney()"><span class="icon">🏆</span><h3>Tournament Mode</h3><p>4-player single elimination bracket</p></div>
-      <div class="menu-card" onclick="openWorld()"><span class="icon">🌍</span><h3>Chess World</h3><p>10 Seasons • 700 Mastery Episodes & Puzzles</p></div>
-      <div class="menu-card" onclick="openReview()"><span class="icon">📽️</span><h3>Review Last Match</h3><p>Ruthless move analysis, badges & evaluation</p></div>
-      <div class="menu-card" onclick="showProfile()"><span class="icon">📊</span><h3>Profile & Stats</h3><p>Performance, backup and ELO history</p></div>
-      <div class="menu-card" onclick="openSettingsModal()"><span class="icon">⚙️</span><h3>Settings & Accessibility</h3><p>Language (8 Languages), Drag/Click, Board & Colorblind</p></div>
+    <!-- INSTANT MENU SEARCH & CATEGORY FILTER BAR -->
+    <div class="mc-menu-toolbar">
+      <div class="mc-search-wrap">
+        <span class="mc-search-ico">🔍</span>
+        <input type="text" id="mcMenuSearchInput" placeholder="Search modes, bots, tools... (Press /)" oninput="filterMenuCards()" autocomplete="off">
+      </div>
+      <div class="mc-cat-bar" role="tablist" aria-label="Menu Categories">
+        <button type="button" class="mc-cat-pill active" data-cat="play" onclick="filterMenuCards('play')">⚔️ Play</button>
+        <button type="button" class="mc-cat-pill" data-cat="train" onclick="filterMenuCards('train')">🧠 Train</button>
+        <button type="button" class="mc-cat-pill" data-cat="tools" onclick="filterMenuCards('tools')">🔬 Pro Tools</button>
+        <button type="button" class="mc-cat-pill" data-cat="customize" onclick="filterMenuCards('customize')">💎 Social &amp; Settings</button>
+        <button type="button" class="mc-cat-pill" data-cat="all" onclick="filterMenuCards('all')">✨ All</button>
+      </div>
+    </div>
+    <div id="mcMenuEmptyHint" style="display:none;padding:24px;color:var(--muted);font-size:14px">No matching modes or tools found.</div>
+    <div class="mc-cat-sections">
+      <!-- 1. PLAY & COMPETE -->
+      <div class="mc-cat-section" data-section-cat="play">
+        <div class="mc-section-hdr">
+          <div class="mc-section-title">⚔️ Play &amp; Compete</div>
+          <div class="mc-section-sub">Ranked, Online PvP, 64-Player Tournaments, 23 Bots &amp; Chess Variants</div>
+        </div>
+        <div class="menu-grid">
+          <div class="menu-card ranked-card" onclick="openRankedScreen()"><span class="icon">⚔️</span><h3>Ranked Mode</h3><p id="menuRankSub">Cadet III • 0 RP (Affects Rank Only)</p></div>
+          <div class="menu-card" onclick="showScreen('onlineScreen')"><span class="icon">🌐</span><h3>Play Online</h3><p>Matchmaking, 50 Live Rooms &amp; Online Chess Variants</p></div>
+          <div class="menu-card" onclick="openTourney()"><span class="icon">🏆</span><h3>Tournament Mode</h3><p>4 / 8 / 16 / 32 / 64-player live brackets with Voice Chat</p></div>
+          <div class="menu-card fun-card" onclick="openCustomModesScreen()"><span class="icon">🎲</span><h3>Fun Modes &amp; Variants</h3><p>BabyChess (Table 2!), Antichess, Crazyhouse, Atomic, KOTH, 3-Check &amp; More</p></div>
+          <div class="menu-card" onclick="goToTimeControl()"><span class="icon">🤖</span><h3>Play vs Bot</h3><p>23 Pro Bots: Baby Bot (100), Müzeyyen (1400), Murky (2300) to Dragon Apex (3600)</p></div>
+          <div class="menu-card" onclick="openReadyLevelsModal()"><span class="icon">🎯</span><h3>Ready Levels Ladder</h3><p>5-tier bot mastery progression with defeated tracker</p></div>
+          <div class="menu-card" onclick="openFriendsModal()"><span class="icon">👥</span><h3>Friends &amp; Challenges</h3><p>Add friends, see online status &amp; challenge to any Chess Variant</p></div>
+        </div>
+      </div>
+
+      <!-- 2. TRAIN & MASTER -->
+      <div class="mc-cat-section" data-section-cat="train">
+        <div class="mc-section-hdr">
+          <div class="mc-section-title">🧠 Train &amp; Master</div>
+          <div class="mc-section-sub">910-Episode Chess World, Puzzle Rush, Openings &amp; Endgames</div>
+        </div>
+        <div class="menu-grid">
+          <div class="menu-card" onclick="openWorld()"><span class="icon">🌍</span><h3>Chess World</h3><p>13 Seasons (Hard Multi-Move 6–13!) • 910 Episodes &amp; Boss Levels</p></div>
+          <div class="menu-card" onclick="openDailyChallenge()"><span class="icon">🎯</span><h3>Daily Challenge</h3><p>Daily tactical puzzle &amp; streak rewards</p></div>
+          <div class="menu-card" onclick="openPuzzleRushModal()"><span class="icon">🔥</span><h3>Puzzle Rush (3 Min)</h3><p>3-strike rapid tactical puzzle sprint with personal best score</p></div>
+          <div class="menu-card" onclick="openOpeningExplorer()"><span class="icon">📚</span><h3>Opening Explorer</h3><p>10 classic openings with live bot practice</p></div>
+          <div class="menu-card" onclick="openEndgameTrainer()"><span class="icon">🏁</span><h3>Endgame Mastery</h3><p>6 classic tournament endgames to practice vs Bot</p></div>
+          <div class="menu-card" onclick="openCoordinateTrainer()"><span class="icon">🧭</span><h3>Vision Trainer</h3><p>30-second board coordinate speed drill</p></div>
+          <div class="menu-card" onclick="openStudyNotesModal()"><span class="icon">📝</span><h3>Chess Study Notes</h3><p>Personal opening repertoire &amp; endgame notebook</p></div>
+        </div>
+      </div>
+
+      <!-- 3. PRO ENGINE & ANALYSIS -->
+      <div class="mc-cat-section" data-section-cat="tools">
+        <div class="mc-section-hdr">
+          <div class="mc-section-title">🔬 Engine &amp; Analysis Tools</div>
+          <div class="mc-section-sub">Stockfish MultiPV, Match Review, Custom FEN &amp; Statistics</div>
+        </div>
+        <div class="menu-grid">
+          <div class="menu-card" onclick="openStockfishStudioModal()"><span class="icon">🔬</span><h3>Stockfish Pro Models</h3><p>MultiPV top 3 lines, Bot vs Bot Arena &amp; PGN Importer</p></div>
+          <div class="menu-card" onclick="openBotVsBotArena()"><span class="icon">⚔️</span><h3>Bot vs Bot Arena</h3><p>Watch any 2 bots clash live with Stockfish</p></div>
+          <div class="menu-card" onclick="openReview()"><span class="icon">📽️</span><h3>Review Last Match</h3><p>Chess.com-style move logos, badges &amp; evaluation</p></div>
+          <div class="menu-card" onclick="openFenImporter()"><span class="icon">🧩</span><h3>Custom FEN Setup</h3><p>Load any FEN position &amp; play vs any bot</p></div>
+          <div class="menu-card" onclick="openMatchHistoryModal()"><span class="icon">📈</span><h3>Match History</h3><p>Saved games, results, accuracy &amp; one-click PGN copy</p></div>
+          <div class="menu-card" onclick="openStatsDashboardModal()"><span class="icon">📊</span><h3>Analytics Dashboard</h3><p>Win-rate bars, streaks, puzzles &amp; performance stats</p></div>
+          <div class="menu-card" onclick="openEloCalculatorModal()"><span class="icon">📐</span><h3>ELO Calculator</h3><p>FIDE win probability &amp; rating gain/loss predictor</p></div>
+          <div class="menu-card" onclick="openChessClockModal()"><span class="icon">⏱️</span><h3>OTB Chess Clock</h3><p>2-player digital tournament clock for real boards</p></div>
+        </div>
+      </div>
+
+      <!-- 4. SOCIAL, PRO & CUSTOMIZE -->
+      <div class="mc-cat-section" data-section-cat="customize">
+        <div class="mc-section-hdr">
+          <div class="mc-section-title">💎 Social, Pro &amp; Personalization</div>
+          <div class="mc-section-sub">Patreon PRO, Official FIDE, Global Lounge, Liquid Glass &amp; Settings</div>
+        </div>
+        <div class="menu-grid">
+          <div class="menu-card pro-menu-card" onclick="openProMembershipModal()"><span class="icon">💎</span><h3>MasterChess PRO</h3><p>Free Trial on Patreon • MultiPV Engine, Apex Bots, 64-Player Tourneys &amp; PRO Badge</p></div>
+          <div class="menu-card" onclick="openLichessConnectModal()"><span class="icon">🏅</span><h3>FIDE Rating &amp; Title</h3><p>Verify &amp; link official FIDE ELO &amp; Title (saved separately)</p></div>
+          <div class="menu-card" onclick="openGlobalChatShortcut()"><span class="icon">💬</span><h3>Global Chat Lounge</h3><p>Live server-side chat with FIDE titles &amp; 30-min Auto-Mod</p></div>
+          <div class="menu-card" onclick="openFairPlayStatusModal()"><span class="icon">🛡️</span><h3>FairPlay Integrity</h3><p>Live Anti-Cheat v5 trust score &amp; Move AC status</p></div>
+          <div class="menu-card" onclick="openLiquidGlassStudio()"><span class="icon">🫧</span><h3>Liquid Glass Studio</h3><p>6 Glass Themes, refraction bend &amp; chromatic edges</p></div>
+          <div class="menu-card" onclick="openYearSeasonModal()"><span class="icon">🌸</span><h3>Seasons of the Year</h3><p>Spring Blossom, Summer Sun, Autumn Maple &amp; Winter Frost (toggleable)</p></div>
+          <div class="menu-card" onclick="openStorageSyncModal()"><span class="icon">💾</span><h3>Save &amp; Cloud Sync</h3><p>Manage localStorage saves &amp; Firebase cloud backup</p></div>
+          <div class="menu-card" onclick="showProfile()"><span class="icon">📊</span><h3>Profile &amp; Stats</h3><p>Cloud sync, leaderboard, backup &amp; ELO history</p></div>
+          <div class="menu-card" onclick="openSettingsModal()"><span class="icon">⚙️</span><h3>Settings &amp; Accessibility</h3><p>20 Languages, Liquid Glass, Drag/Click &amp; Colorblind</p></div>
+          <div class="menu-card" onclick="openShortcutsModal()"><span class="icon">⌨️</span><h3>Shortcuts &amp; Guide</h3><p>Fast keys for Flip, Hint, Zen Mode &amp; Glass Studio</p></div>
+        </div>
+      </div>
     </div>
     <!-- COMMUNITY NEXT UPDATE POLL -->
     <div id="communityPollContainer" class="poll-card-box"></div>
@@ -102,7 +246,7 @@
 <!-- GAME -->
 <div id="gameScreen" class="screen">
   <div class="game-layout">
-    <div>
+    <div class="game-side-col">
       <div class="game-panel">
         <div class="player-row" id="topPlayerRow">
           <div class="avatar" id="topAvatar">🤖</div>
@@ -122,9 +266,15 @@
           <button onclick="offerDraw()">Draw</button>
           <button onclick="flipBoard()">Flip</button>
           <button onclick="undoMove()">Undo</button>
+          <button onclick="toggleZenMode()" id="zenModeBtn">🧘 Zen</button>
+          <button onclick="showCoachMoveHint()" id="coachHintBtn">💡 Hint</button>
+          <button onclick="toggleBlindfoldMode()" id="blindfoldBtn">🙈 Blindfold</button>
+          <button onclick="toggleVoiceAnnouncer()" id="voiceAnnounceBtn">🎙️ Voice</button>
+          <button onclick="toggleCinematicMode()" id="cinematicBtn" style="grid-column:1/-1">🎬 Cinematic FX: ON</button>
           <button onclick="openSettingsModal()">⚙️ Settings</button>
           <button onclick="openThemeModal()">🎨 Theme</button>
-          <button onclick="openPgnFenModal()" style="grid-column:1/-1">📋 PGN/FEN</button>
+          <button onclick="openPgnFenModal()">📋 PGN/FEN</button>
+          <button onclick="exportBoardSnapshotPng()" title="Download PNG screenshot of current board">📸 Snapshot</button>
           <button onclick="newGameSameSettings()" style="grid-column:1/-1">New Game</button>
           <button onclick="confirmLeaveGame()" style="grid-column:1/-1">← Menu</button>
         </div>
@@ -132,8 +282,8 @@
       <div class="game-panel">
         <div class="panel-title">Mode, Status & Performance</div>
         <div id="gameModeBadge" class="game-mode-badge" style="display:none">DERECELİ</div>
-        <div id="gameStatus" style="font-size:12px;color:var(--muted)">Ready</div>
-        <div id="inputModeHint" style="font-size:11px;color:var(--gold);margin-top:4px"></div>
+        <div id="gameStatus" style="font-size:13px;color:var(--muted)">Ready</div>
+        <div id="inputModeHint" style="font-size:12px;color:var(--gold);margin-top:4px"></div>
         <div class="acc-box"><div class="val" id="accuracyValue">—</div><div class="lbl">Ruthless Accuracy Avg.</div></div>
       </div>
     </div>
@@ -154,11 +304,12 @@
           </svg>
         </div>
       </div>
-      <div id="thinkingIndicator" style="text-align:center;margin-top:10px;color:var(--gold);font-size:12px;display:none">
+      <div id="materialBalanceTray" class="game-panel" style="margin-top:10px;padding:8px 12px"></div>
+      <div id="thinkingIndicator" style="text-align:center;margin-top:10px;color:var(--gold);font-size:13px;display:none">
         <span class="loading"></span>Bot is thinking...
       </div>
     </div>
-    <div>
+    <div class="game-side-col">
       <!-- CARDS HUD (For Card Chess) -->
       <div class="game-panel" id="cardsHudPanel" style="display:none">
         <div class="panel-title" style="color:#a78bfa">🃏 Your Power Cards</div>
@@ -174,7 +325,38 @@
       </div>
       <div class="game-panel">
         <div class="panel-title">Ruthless Move Analysis</div>
-        <div id="lastMoveAnalysis" style="font-size:12px;color:var(--muted)">No moves played yet</div>
+        <div id="lastMoveAnalysis" style="font-size:13px;color:var(--muted)">No moves played yet</div>
+      </div>
+
+      <!-- PROFESSIONAL STOCKFISH MULTIPV LIVE ENGINE PANEL -->
+      <div class="game-panel" id="proEnginePanel">
+        <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span>🔬 Stockfish MultiPV</span>
+          <button type="button" id="proEngineToggleBtn" onclick="toggleProStockfishAnalysis()" style="padding:3px 9px;font-size:10.5px">⚡ Stockfish: OFF</button>
+        </div>
+        <div id="proEngineStatus" style="font-size:10.5px;font-family:var(--f-mono);color:var(--gold);margin-bottom:6px">Ready</div>
+        <div id="proEngineBody"></div>
+      </div>
+
+      <!-- LIVE ONLINE MATCH CHAT (FIREBASE RTDB) -->
+      <div class="game-panel" id="onlineChatPanel" style="display:none">
+        <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>💬 Live Match Chat</span>
+          <button type="button" onclick="reportCurrentOpponent()" style="padding:2px 7px;font-size:10px" class="danger" title="Report Suspected Cheating">🚩 Report</button>
+        </div>
+        <div class="live-chat-box">
+          <div class="chat-messages-list" id="onlineChatMessages"></div>
+          <div class="chat-emote-bar">
+            <button type="button" onclick="sendQuickChatEmote('👋 Good luck!')">👋 GL!</button>
+            <button type="button" onclick="sendQuickChatEmote('⚡ Nice move!')">⚡ Nice!</button>
+            <button type="button" onclick="sendQuickChatEmote('🤔 Thinking...')">🤔 Hmm</button>
+            <button type="button" onclick="sendQuickChatEmote('🤝 Good game!')">🤝 GG!</button>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="onlineChatInput" placeholder="Send message..." maxlength="160" onkeydown="if(event.key==='Enter')sendOnlineChatMessage()">
+            <button type="button" class="primary" onclick="sendOnlineChatMessage()">Send</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -182,55 +364,73 @@
 
 <!-- ONLINE -->
 <div id="onlineScreen" class="screen">
-  <div class="page-wrap" style="max-width:620px">
-    <button onclick="leaveOnline()">← Back</button>
+  <div class="page-wrap" style="max-width:640px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <button onclick="leaveOnline()">← Back</button>
+      <span id="onlinePlayersCounter" class="fb-auth-badge"><span class="fb-dot-pulse"></span>Firebase RTDB Live</span>
+    </div>
     <h1 class="page-title">🌐 Play Online (Standard — Affects ELO)</h1>
-    <p class="page-sub">Localhost (Instant Cross-Tab Matchmaking) + Global WebRTC/PeerJS Server</p>
+    <p class="page-sub">Firebase Realtime Database • Instant Global Matchmaking & 50 Live Rooms</p>
     <div class="game-panel" style="padding:18px;margin-bottom:14px;border-color:rgba(127,166,80,.4)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
-        <h3 style="font-size:15px;color:#fff">⚡ Quick Match (Auto Matchmaking)</h3>
-        <span style="font-size:10px;background:rgba(16,185,129,.18);color:var(--green);padding:2px 8px;border-radius:12px;font-weight:700">📡 Localhost + P2P Active</span>
+        <h3 style="font-size:16px;color:#fff">⚡ Quick Match (Auto Matchmaking)</h3>
+        <span style="font-size:11px;background:rgba(16,185,129,.18);color:var(--green);padding:3px 10px;border-radius:12px;font-weight:700">🔥 Firebase Realtime Sync</span>
       </div>
-      <p style="color:var(--muted);font-size:12px;margin-bottom:12px">
-        Localhost'ta başka bir sekmede veya pencereden <b>Maç Ara</b> dersen <b>0.1 saniyede</b> anında eşleşir; aynı zamanda küresel PeerJS odalarını tarar. Maç sonucu <b>ELO puanını</b> etkiler!
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px">
+        Matches you automatically in real time against players worldwide (or another browser tab) via <b>Firebase Realtime Database</b>. Match outcomes update your <b>ELO rating</b>!
       </p>
       <button id="findMatchBtn" onclick="findMatch()" class="primary" style="width:100%">🔍 Find Match</button>
-      <div id="matchStatus" style="text-align:center;font-size:12px;color:var(--muted);margin-top:10px"></div>
+      <div id="matchStatus" style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px"></div>
     </div>
-    <!-- 50 ODALI CANLI SUNUCU LOBİSİ (WEBSOCKET + P2P + LOCALHOST) -->
+    <!-- 50 ODALI CANLI SUNUCU LOBİSİ -->
     <div class="game-panel" style="padding:16px;margin-bottom:14px">
       <div class="server-bar">
-        <div style="font-size:12px;font-weight:700;color:#fff">
+        <div style="font-size:13px;font-weight:700;color:#fff">
           <span class="server-dot" id="wsServerDot"></span>
-          <span id="wsServerStatusText">Server: Hybrid Cloud (WebSocket + Cloudflare P2P + Localhost)</span>
+          <span id="wsServerStatusText">Server: Firebase Realtime Database (MasterChess Cloud)</span>
         </div>
-        <button onclick="openServerConfigModal()" style="padding:4px 10px;font-size:11px">🌐 Server Config</button>
+        <button onclick="openServerConfigModal()" style="padding:5px 12px;font-size:12px">🌐 Cloud Info</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span style="font-size:13px;font-weight:800;color:var(--gold)">🏟️ 50-Room Live Match Lobby (Room #1 – #50)</span>
-        <button onclick="refresh50RoomsUI()" style="padding:3px 8px;font-size:10px">↻ Refresh Rooms</button>
+        <span style="font-size:14px;font-weight:800;color:var(--gold)">🏟️ 50-Room Live Match Lobby (Room #1 – #50)</span>
+        <button onclick="refresh50RoomsUI()" style="padding:4px 10px;font-size:11px">↻ Refresh Rooms</button>
       </div>
-      <p style="font-size:11px;color:var(--muted)">Click any room below to sit at the table or immediately start a match against a waiting opponent:</p>
+      <p style="font-size:12px;color:var(--muted)">Click any room below to sit at the table or immediately start a match against a waiting opponent:</p>
       <div class="rooms-50-grid" id="rooms50Grid"></div>
     </div>
 
-    <div style="text-align:center;margin:16px 0;color:var(--muted);font-size:12px">— or create a private room code with a friend (Localhost & Online Supported) —</div>
-    <div style="display:flex;gap:6px;margin-bottom:14px;background:#181715;padding:4px;border-radius:8px">
+    <div style="text-align:center;margin:16px 0;color:var(--muted);font-size:13px">— or create a private room code with a friend (Firebase Global Room Sync) —</div>
+    <div style="display:flex;gap:6px;margin-bottom:14px;background:rgba(15,18,30,0.45);padding:4px;border-radius:10px">
       <button id="tabHost" class="primary" onclick="switchTab('host')" style="flex:1">Host Room</button>
       <button id="tabJoin" onclick="switchTab('join')" style="flex:1">Join Code</button>
     </div>
     <div id="hostPanel" class="game-panel" style="padding:18px">
-      <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Send this room code to your friend or another browser tab:</p>
-      <div id="roomCode" style="font-family:monospace;font-size:16px;font-weight:800;color:var(--gold);text-align:center;background:#0d0d0c;padding:12px;border-radius:6px;margin:8px 0;border:1px dashed #444;word-break:break-all">Generating...</div>
-      <div style="text-align:center;font-size:12px;color:var(--muted)" id="hostStatus">Preparing room...</div>
+      <div style="margin-bottom:10px;text-align:left">
+        <label for="privateRoomVariantSelect" style="font-size:12px;font-weight:700;color:#c4b5fd;display:block;margin-bottom:4px">🎲 Online Room Game Mode / Chess Variant:</label>
+        <select id="privateRoomVariantSelect" onchange="if(typeof initHost==='function')initHost(true)" style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(139,92,246,0.45);font-size:13px">
+          <option value="standard">♟️ Standard Chess (Classic)</option>
+          <option value="antichess">🔄 Antichess (Mandatory Captures)</option>
+          <option value="crazyhouse">🌀 Crazyhouse (Piece Drops)</option>
+          <option value="babychess">🤝 4-Player Team BabyChess (Bughouse)</option>
+          <option value="atomic">💣 Atomic Explosion Chess</option>
+          <option value="koth">🏔️ King of the Hill</option>
+          <option value="threecheck">⚡ Three-Check Chess</option>
+          <option value="fogofwar">🌫️ Fog of War</option>
+          <option value="chess960">🎲 Chess960 (Fischer Random)</option>
+          <option value="horde">🛡️ Horde Chess (35 Pawns)</option>
+        </select>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Send this room code to your friend on any device or browser:</p>
+      <div id="roomCode" style="font-family:var(--f-mono);font-size:18px;font-weight:800;color:var(--gold);text-align:center;background:rgba(10,12,20,0.7);padding:12px;border-radius:8px;margin:8px 0;border:1px dashed rgba(255,255,255,0.22);word-break:break-all">Generating...</div>
+      <div style="text-align:center;font-size:13px;color:var(--muted)" id="hostStatus">Preparing room...</div>
       <button onclick="copyRoomCode()" class="primary" style="width:100%;margin-top:10px">Copy Code</button>
-      <button onclick="initHost(true)" style="width:100%;margin-top:6px;font-size:12px">Retry</button>
+      <button onclick="initHost(true)" style="width:100%;margin-top:6px;font-size:13px">New Room Code</button>
     </div>
     <div id="joinPanel" class="game-panel" style="padding:18px;display:none">
       <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Paste room code:</p>
-      <input type="text" id="joinCodeInput" placeholder="Room code..." style="margin-bottom:10px">
+      <input type="text" id="joinCodeInput" placeholder="Room code (e.g. ODA-1234)..." style="margin-bottom:10px">
       <button onclick="joinRoom()" class="primary" style="width:100%">Connect to Room</button>
-      <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:10px" id="joinStatus">Hazır</div>
+      <div style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px" id="joinStatus">Ready</div>
     </div>
   </div>
 </div>
@@ -240,34 +440,96 @@
   <div class="page-wrap" style="max-width:680px">
     <button onclick="leaveTourney()">← Back to Menu</button>
     <h1 class="page-title">🏆 Tournament Mode</h1>
-    <p class="page-sub">4-player single elimination: Semifinal 1 & 2 → FINAL</p>
+    <p class="page-sub">4 / 8 / 16 / 32 / 64-Player Single Elimination via Firebase Realtime Database</p>
     <div id="tourneyStart">
       <div class="game-panel" style="padding:20px">
-        <h3 style="color:#fff;font-size:15px;margin-bottom:8px">Create or Join Tournament</h3>
-        <p style="color:var(--muted);font-size:12px;margin-bottom:14px">Matches start automatically by draw once 4 players join</p>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:8px">Create or Join Tournament</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Pick bracket size (4 to 64 players), variant & time control — host can also fill empty slots with AI bots!</p>
+        <input type="text" id="tourneyNameInput" placeholder="Tournament Name (e.g. MasterChess Grand Open)..." maxlength="48" style="margin-bottom:8px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;text-align:left">
+          <div>
+            <label for="tourneySizeSelect" style="font-size:11.5px;font-weight:700;color:#fbbf24;display:block;margin-bottom:4px">👥 Bracket Size:</label>
+            <select id="tourneySizeSelect" style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(245,158,11,0.45);font-size:13px">
+              <option value="4">4 Players (Semis → Final)</option>
+              <option value="8" selected>8 Players (Quarters → Final)</option>
+              <option value="16">16 Players (Round of 16 → Final)</option>
+              <option value="32">32 Players (Round of 32 → Final)</option>
+              <option value="64">64 Players (Grand 64-Player Open)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tourneyTimeSelect" style="font-size:11.5px;font-weight:700;color:#38bdf8;display:block;margin-bottom:4px">⏱️ Time Control:</label>
+            <select id="tourneyTimeSelect" style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(56,189,248,0.45);font-size:13px">
+              <option value="60:0">1+0 Bullet</option>
+              <option value="180:0">3+0 Blitz</option>
+              <option value="300:2" selected>5+2 Blitz</option>
+              <option value="600:0">10+0 Rapid</option>
+              <option value="900:10">15+10 Classical</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;text-align:left">
+          <label for="tourneyVariantSelect" style="font-size:11.5px;font-weight:700;color:#c4b5fd;display:block;margin-bottom:4px">🎲 Tournament Mode:</label>
+          <select id="tourneyVariantSelect" style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);color:#fff;border:1px solid rgba(139,92,246,0.45);font-size:13px">
+            <option value="standard">♟️ Standard Chess</option>
+            <option value="babychess">🤝 BabyChess (2v2 Team Bughouse)</option>
+            <option value="antichess">🔄 Antichess (Mandatory Captures)</option>
+            <option value="crazyhouse">🌀 Crazyhouse (Piece Drops)</option>
+            <option value="atomic">💣 Atomic Chess</option>
+            <option value="koth">🏔️ King of the Hill</option>
+            <option value="threecheck">⚡ Three-Check Chess</option>
+            <option value="chess960">🎲 Chess960</option>
+          </select>
+        </div>
         <div style="display:flex;gap:8px;margin-bottom:10px">
           <button onclick="tourneyCreate()" class="primary" style="flex:1">Create Tournament</button>
           <button onclick="tourneyShowJoin()" style="flex:1">Join Code</button>
         </div>
         <div id="tourneyJoinBox" style="display:none;margin-top:12px">
-          <input type="text" id="tourneyCodeInput" placeholder="Tournament code..." style="margin-bottom:8px">
+          <input type="text" id="tourneyCodeInput" placeholder="Tournament code (e.g. T1234)..." style="margin-bottom:8px">
           <button onclick="tourneyJoin()" class="primary" style="width:100%">Enter Tournament</button>
         </div>
       </div>
     </div>
     <div id="tourneyLobby" style="display:none">
       <div class="game-panel" style="padding:20px">
-        <div style="font-size:12px;color:var(--muted)">Tournament Code:</div>
-        <div id="tourneyCode" style="font-family:monospace;font-size:20px;font-weight:900;color:var(--gold);text-align:center;padding:12px;background:#0d0d0c;border-radius:6px;margin:8px 0;border:1px dashed #444">------</div>
-        <div id="tourneyStatus" style="text-align:center;font-size:12px;color:var(--muted)">0/4 Players Connected</div>
-        <div id="tourneyPlayerList" style="margin-top:14px"></div>
+        <div id="tourneyTitleDisplay" style="font-size:16px;font-weight:900;color:#fff;margin-bottom:4px">🏆 MasterChess Tournament</div>
+        <div style="font-size:13px;color:var(--muted)">Tournament Code:</div>
+        <div id="tourneyCode" style="font-family:var(--f-mono);font-size:22px;font-weight:900;color:var(--gold);text-align:center;padding:12px;background:rgba(10,12,20,0.7);border-radius:8px;margin:8px 0;border:1px dashed rgba(255,255,255,0.22)">------</div>
+        <div id="tourneyStatus" style="text-align:center;font-size:13px;color:var(--muted)">0 Players Connected</div>
+        <button id="tourneyFillBotsBtn" type="button" class="gold" onclick="fillTourneyWithBotsAndStart()" style="width:100%;margin-top:10px;display:none">🤖 Fill Empty Slots with AI Bots & Start Bracket</button>
+        <div id="tourneyPlayerList" style="margin-top:14px;max-height:220px;overflow-y:auto"></div>
       </div>
     </div>
     <div id="tourneyBracket" style="display:none">
       <div class="game-panel" style="padding:20px">
-        <h3 style="color:#fff;font-size:15px;margin-bottom:12px">Tournament Bracket & Matches</h3>
+        <h3 style="color:#fff;font-size:16px;margin-bottom:12px">Tournament Bracket & Matches</h3>
         <div id="bracketView"></div>
-        <div id="myMatchInfo" style="margin-top:14px;font-size:13px;color:var(--accent);text-align:center;font-weight:700"></div>
+        <div id="myMatchInfo" style="margin-top:14px;font-size:14px;color:var(--accent);font-weight:700;text-align:center"></div>
+      </div>
+    </div>
+
+    <!-- LIVE TOURNAMENT VOICE & SPEAKING CHAT -->
+    <div id="tourneyVoiceChatPanel" class="game-panel" style="display:none;margin-top:14px;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <strong style="font-size:13.5px;color:#7dd3fc">🎙️ Tournament Speaking & Live Lobby Chat</strong>
+        <div style="display:flex;gap:6px">
+          <button type="button" id="tourneyAutoSpeakBtn" onclick="toggleTourneyAutoSpeak()" style="padding:4px 9px;font-size:11px;border-color:#34d399;color:#34d399">🔊 Voice: ON</button>
+          <button type="button" id="tourneyMicBtn" onclick="startTourneyMicSpeak()" class="primary" style="padding:4px 10px;font-size:11px">🎙️ Speak (Mic)</button>
+        </div>
+      </div>
+      <div id="tourneyChatMessages" style="max-height:150px;overflow-y:auto;background:rgba(10,14,28,0.65);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:8px 10px;margin-bottom:8px;text-align:left;font-size:12px">
+        <div style="color:var(--muted)">Tournament voice chat ready. Click 🎙️ Speak or type below!</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" style="padding:3px 8px;font-size:11px" onclick="sendTourneyChatMessage('🏆 Good luck everyone!')">🏆 GL!</button>
+        <button type="button" style="padding:3px 8px;font-size:11px" onclick="sendTourneyChatMessage('🔥 Ready for the bracket!')">🔥 Ready!</button>
+        <button type="button" style="padding:3px 8px;font-size:11px" onclick="sendTourneyChatMessage('👏 Great game!')">👏 GG!</button>
+        <button type="button" style="padding:3px 8px;font-size:11px" onclick="sendTourneyChatMessage('👑 Final match time!')">👑 Final!</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="tourneyChatInput" placeholder="Speak or type to all tournament players..." maxlength="180" style="flex:1;margin:0" onkeydown="if(event.key==='Enter')sendTourneyChatMessage()">
+        <button type="button" class="primary" onclick="sendTourneyChatMessage()">Send</button>
       </div>
     </div>
   </div>
@@ -283,21 +545,21 @@
         <p class="page-sub" style="margin:4px 0 0">14 leagues from Cadet to Champ, 125-step mastery ladder (Affects Rank/RP only, not ELO)</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="gold" onclick="previewNextRankUpAnimation()" style="font-size:12px">⚡ Preview Rank-Up Animation</button>
-        <button onclick="openRankedLadderModal()" style="font-size:12px;background:#1e1d1a">📜 View All Leagues & Wings</button>
+        <button class="gold" onclick="previewNextRankUpAnimation()" style="font-size:13px">⚡ Preview Rank-Up Animation</button>
+        <button onclick="openRankedLadderModal()" style="font-size:13px">📜 View All Leagues & Wings</button>
       </div>
     </div>
 
     <!-- Active Rank Showcase Card -->
-    <div class="game-panel" style="padding:22px;margin:18px 0;text-align:center;border:1px solid rgba(226,183,20,.4);background:linear-gradient(145deg,#23201a,#181613)">
+    <div class="game-panel" style="padding:22px;margin:18px 0;text-align:center;border:1px solid rgba(226,183,20,.4)">
       <div id="rankedIcon" style="font-size:52px;margin-bottom:8px">🛡️</div>
-      <div id="rankedTitle" style="font-size:24px;font-weight:900;color:var(--gold);letter-spacing:1px">Cadet III</div>
-      <div id="rankedSubText" style="font-size:12px;color:var(--muted);margin-top:2px">Starting Division</div>
+      <div id="rankedTitle" style="font-size:26px;font-weight:900;color:var(--gold);letter-spacing:1px">Cadet III</div>
+      <div id="rankedSubText" style="font-size:13px;color:var(--muted);margin-top:2px">Starting Division</div>
       <div class="rp-bar-container" style="max-width:380px;margin:14px auto 8px">
         <div class="rp-bar-fill" id="rankedRpBar" style="width:0%"></div>
       </div>
-      <div id="rankedRpText" style="font-size:14px;font-weight:800;color:#fff">0 / 100 RP</div>
-      <div style="display:flex;justify-content:center;gap:20px;margin-top:14px;font-size:12px;color:var(--muted)">
+      <div id="rankedRpText" style="font-size:15px;font-weight:800;color:#fff">0 / 100 RP</div>
+      <div style="display:flex;justify-content:center;gap:20px;margin-top:14px;font-size:13px;color:var(--muted)">
         <div>Galibiyet: <b style="color:var(--green)" id="rankedWins">0</b></div>
         <div>Yenilgi: <b style="color:var(--red)" id="rankedLosses">0</b></div>
         <div>Zirve Rank: <b style="color:var(--gold)" id="rankedPeak">Cadet III</b></div>
@@ -306,8 +568,8 @@
 
     <!-- Matchmaking Options -->
     <div class="game-panel" style="padding:20px;margin-bottom:14px">
-      <h3 style="color:#fff;font-size:16px;margin-bottom:6px">Start Ranked Match</h3>
-      <p style="color:var(--muted);font-size:12px;margin-bottom:14px">Dereceli maçlar yalnızca <b>Rank (RP)</b> puanını etkiler; normal ELO puanın değişmez.</p>
+      <h3 style="color:#fff;font-size:17px;margin-bottom:6px">Start Ranked Match</h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:14px">Dereceli maçlar yalnızca <b>Rank (RP)</b> puanını etkiler; normal ELO puanın değişmez.</p>
       
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="card-select" onclick="startRankedBotGame()" style="padding:16px 12px">
@@ -318,15 +580,15 @@
         <div class="card-select" onclick="findRankedMatch()" style="padding:16px 12px">
           <div class="icon-lg">⚡</div>
           <div class="name" id="rankedOnlineBtnText">Find Online Opponent</div>
-          <div class="meta" id="rankedOnlineMeta">Localhost & Live Matchmaking</div>
+          <div class="meta" id="rankedOnlineMeta">Firebase Live Ranked Queue</div>
         </div>
       </div>
-      <div id="rankedMatchStatus" style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px"></div>
+      <div id="rankedMatchStatus" style="text-align:center;font-size:13px;color:var(--muted);margin-top:12px"></div>
     </div>
 
     <!-- Ranked Rules Explanation -->
-    <div class="game-panel" style="padding:16px;font-size:12px;color:var(--muted);line-height:1.6">
-      <div style="font-weight:700;color:#e8e8e8;margin-bottom:6px">⚔️ Dereceli Sistem Kuralları:</div>
+    <div class="game-panel" style="padding:16px;font-size:13px;color:var(--muted);line-height:1.65">
+      <div style="font-weight:700;color:#f1f5f9;margin-bottom:6px">⚔️ Dereceli Sistem Kuralları:</div>
       <div>• Her rütbede <b>100 RP</b>'ye ulaşınca bir üst kademeye (örneğin Cadet III ➔ Cadet II) terfi edersin.</div>
       <div>• I. kademeyi tamamladığında bir sonraki ana lige (örneğin Cadet I ➔ Beginner III) yükselirsin!</div>
       <div>• Dereceli maçlar sadece <b>Rank/RP</b> üzerinde etkilidir; ELO puanın yalnızca normal maçlarda değişir.</div>
@@ -338,29 +600,117 @@
 
 <!-- CUSTOM MODES (DERECESİZ EĞLENCE MODLARI) -->
 <div id="customModesScreen" class="screen">
-  <div class="page-wrap" style="max-width:760px">
+  <div class="page-wrap" style="max-width:780px">
     <button onclick="showScreen('menuScreen')">← Back to Menu</button>
-    <h1 class="page-title" style="margin-top:16px">🎲 Unranked Fun Modes</h1>
-    <p class="page-sub">Kaos, Kartlı Satranç ve Ölüm Maçları tamamen eğlence amaçlıdır — <b>ELO veya Rank puanına hiçbir etkisi yoktur!</b></p>
+    <h1 class="page-title" style="margin-top:16px">🎲 Fun Modes &amp; Variants</h1>
+    <p class="page-sub">Every Fun Mode tracks its own <b>separate Fun Mode ELO</b> (never affects Standard ELO or Ranked RP). Pick a bot difficulty below!</p>
     
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:18px">
-      
-      
-      <!-- Tamerlane Chess (Timur Satrancı) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:18px">
+      <!-- 4-Player 2v2 Team BabyChess (Bughouse) -->
+      <div class="card-select" onclick="startCustomMode('babychess')" style="text-align:left;padding:22px;border-color:#38bdf8">
+        <div style="font-size:36px;margin-bottom:10px">🤝</div>
+        <div style="font-size:18px;font-weight:800;color:#7dd3fc;margin-bottom:6px">BabyChess (4P 2v2 Bughouse)</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          4-Player 2v2 Team Chess! Pieces captured by your teammate on Board 2 transfer straight into your Reserve Pocket to drop onto the board!
+        </div>
+        <button class="primary" style="margin-top:16px;width:100%">Start 2v2 BabyChess</button>
+      </div>
+
+      <!-- Crazyhouse (Chess.com Variant) -->
+      <div class="card-select" onclick="startCustomMode('crazyhouse')" style="text-align:left;padding:22px;border-color:#ec4899">
+        <div style="font-size:36px;margin-bottom:10px">🌀</div>
+        <div style="font-size:18px;font-weight:800;color:#f472b6;margin-bottom:6px">Crazyhouse (Drop Chess)</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Classic Chess.com variant! Every enemy piece you capture joins your pocket so you can drop it back onto any empty square!
+        </div>
+        <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#db2777,#9d174d);border-color:#ec4899">Start Crazyhouse</button>
+      </div>
+
+      <!-- Fog of War (Chess.com Variant) -->
+      <div class="card-select" onclick="startCustomMode('fogofwar')" style="text-align:left;padding:22px;border-color:#94a3b8">
+        <div style="font-size:36px;margin-bottom:10px">🌫️</div>
+        <div style="font-size:18px;font-weight:800;color:#e2e8f0;margin-bottom:6px">Fog of War</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Chess.com Stealth Variant! You can only see squares your own pieces occupy or can legally reach — the rest is hidden in fog!
+        </div>
+        <button style="margin-top:16px;width:100%">Start Fog of War</button>
+      </div>
+
+      <!-- Antichess / Giveaway -->
+      <div class="card-select" onclick="startCustomMode('antichess')" style="text-align:left;padding:22px;border-color:#22c55e">
+        <div style="font-size:36px;margin-bottom:10px">🔄</div>
+        <div style="font-size:18px;font-weight:800;color:#4ade80;margin-bottom:6px">Antichess (Giveaway)</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Reverse chess! Sacrifice everything — the first player to lose all their pieces wins!
+        </div>
+        <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#16a34a,#15803d);border-color:#22c55e">Start Antichess</button>
+      </div>
+
+      <!-- Chess960 / Fischer Random -->
+      <div class="card-select" onclick="startCustomMode('chess960')" style="text-align:left;padding:22px;border-color:#f59e0b">
+        <div style="font-size:36px;margin-bottom:10px">🎲</div>
+        <div style="font-size:18px;font-weight:800;color:#fbbf24;margin-bottom:6px">Chess960 (Fischer Random)</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Randomized back-rank starting position every match! Zero opening memorization — pure creativity and tactics from move 1.
+        </div>
+        <button class="gold" style="margin-top:16px;width:100%">Start Chess960</button>
+      </div>
+
+      <!-- King of the Hill -->
+      <div class="card-select" onclick="startCustomMode('koth')" style="text-align:left;padding:22px;border-color:#eab308">
+        <div style="font-size:36px;margin-bottom:10px">🏔️</div>
+        <div style="font-size:18px;font-weight:800;color:#fde047;margin-bottom:6px">King of the Hill</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          First player to march their King onto one of the 4 golden center squares (d4, e4, d5, e5) wins immediately!
+        </div>
+        <button class="gold" style="margin-top:16px;width:100%">Start King of the Hill</button>
+      </div>
+
+      <!-- Three-Check -->
+      <div class="card-select" onclick="startCustomMode('threecheck')" style="text-align:left;padding:22px;border-color:#a855f7">
+        <div style="font-size:36px;margin-bottom:10px">⚡</div>
+        <div style="font-size:18px;font-weight:800;color:#c084fc;margin-bottom:6px">Three-Check Chess</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Aggressive tactical race! Deliver 3 checks to your opponent's King to win instantly — live check counter included!
+        </div>
+        <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#9333ea,#6d28d9);border-color:#a855f7">Start Three-Check</button>
+      </div>
+
+      <!-- Horde Chess -->
+      <div class="card-select" onclick="startCustomMode('horde')" style="text-align:left;padding:22px;border-color:#10b981">
+        <div style="font-size:36px;margin-bottom:10px">🛡️</div>
+        <div style="font-size:18px;font-weight:800;color:#34d399;margin-bottom:6px">Horde Chess (36 Pawns)</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Command an unstoppable tsunami of 36 White Pawns against Black's full classical chess army!
+        </div>
+        <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#059669,#047857);border-color:#10b981">Start Horde Chess</button>
+      </div>
+
+      <!-- Atomic Chess -->
+      <div class="card-select" onclick="startCustomMode('atomic')" style="text-align:left;padding:22px;border-color:#ef4444">
+        <div style="font-size:36px;margin-bottom:10px">💣</div>
+        <div style="font-size:18px;font-weight:800;color:#f87171;margin-bottom:6px">Atomic Explosion Chess</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
+          Every capture triggers a 3×3 detonation removing nearby non-pawn pieces! Vaporize the enemy King to win!
+        </div>
+        <button class="danger" style="margin-top:16px;width:100%">Start Atomic Chess</button>
+      </div>
+
+      <!-- Tamerlane Chess -->
       <div class="card-select" onclick="startCustomMode('tamerlane')" style="text-align:left;padding:22px;border-color:#f59e0b">
         <div style="font-size:36px;margin-bottom:10px">🐫</div>
         <div style="font-size:18px;font-weight:800;color:#fde047;margin-bottom:6px">Timur Satrancı (Tamerlane)</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.5">
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
           Historic Empire Mode! Command Camel Leaps, War Elephants, Siege Engines, and the historic corner Citadel (Hisn) Sanctuary rule against Emir Timur! (Unranked)
         </div>
         <button class="gold" style="margin-top:16px;width:100%">Start Tamerlane Chess</button>
       </div>
 
-      <!-- Blizzard Chess (Winter Update) -->
+      <!-- Blizzard Chess -->
       <div class="card-select" onclick="startCustomMode('blizzard')" style="text-align:left;padding:22px;border-color:#38bdf8">
         <div style="font-size:36px;margin-bottom:10px">🌨️</div>
         <div style="font-size:18px;font-weight:800;color:#38bdf8;margin-bottom:6px">Blizzard Chess</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.5">
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
           Winter Update! Every 4 moves, a freezing blizzard hits the board and freezes a random piece in ice (🧊) for 1 turn! (Unranked)
         </div>
         <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#0284c7,#1e3a8a);border-color:#38bdf8">Start Blizzard</button>
@@ -370,7 +720,7 @@
       <div class="card-select" onclick="startCustomMode('chaos')" style="text-align:left;padding:22px;border-color:#ec4899">
         <div style="font-size:36px;margin-bottom:10px">🌀</div>
         <div style="font-size:18px;font-weight:800;color:#f472b6;margin-bottom:6px">Chaos Chess</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.5">
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
           Her 3 hamlede bir rastgele kaos olayı patlak verir! Meteor krateri, anlık ışınlanma, piyon fırtınası tahtayı altüst eder. (ELO/Rank Etkilemez)
         </div>
         <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#ec4899,#be185d);border-color:#ec4899">Start Chaos</button>
@@ -380,7 +730,7 @@
       <div class="card-select" onclick="startCustomMode('cards')" style="text-align:left;padding:22px;border-color:#8b5cf6">
         <div style="font-size:36px;margin-bottom:10px">🃏</div>
         <div style="font-size:18px;font-weight:800;color:#a78bfa;margin-bottom:6px">Card Chess</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.5">
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
           Özel güç kartları kullan! Çifte hamle yap, seçtiğin taşa dokunulmazlık kalkanı ver veya rakip piyonu yıldırımla yok et! (ELO/Rank Etkilemez)
         </div>
         <button class="primary" style="margin-top:16px;width:100%;background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:#8b5cf6">Play with Cards</button>
@@ -390,7 +740,7 @@
       <div class="card-select" onclick="startCustomMode('deathmatch')" style="text-align:left;padding:22px;border-color:#ef4444">
         <div style="font-size:36px;margin-bottom:10px">☠️</div>
         <div style="font-size:18px;font-weight:800;color:#f87171;margin-bottom:6px">Deathmatch Chess</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.5">
+        <div style="font-size:13px;color:var(--muted);line-height:1.55">
           30 saniyelik ani ölüm blitz! Her taş yediğinde rakibin saatinden 5 saniye çalıp kendi saatine eklersin! (ELO/Rank Etkilemez)
         </div>
         <button class="danger" style="margin-top:16px;width:100%">Start Deathmatch</button>
@@ -406,17 +756,18 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px">
       <div>
         <h1 class="page-title" style="margin:0">🌍 Chess World</h1>
-        <p class="page-sub" style="margin:4px 0 0">10 Legendary Seasons • 700 Tactical Episodes</p>
+        <p class="page-sub" style="margin:4px 0 0">13 Legendary Seasons (incl. 3 Hard Apex Seasons) • 910 Tactical Episodes</p>
       </div>
-      <div style="font-size:12px;color:var(--gold);font-weight:700" id="totalWorldProgress">
-        Total Solved: 0 / 700
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="font-size:13px;color:var(--gold);font-weight:700" id="totalWorldProgress">
+          Total Solved: 0 / 700
+        </div>
+        <button type="button" class="gold" style="padding:6px 12px;font-size:12px" onclick="playNextUnsolvedSeasonEpisode()">⚡ Continue Next Episode ▶</button>
       </div>
     </div>
 
-    <!-- Season Tabs Carousel -->
     <div class="seasons-scroll-bar" id="seasonsTabBar"></div>
 
-    <!-- Active Season Info Box -->
     <div class="season-info-box" id="seasonInfoBox">
       <div class="s-big-icon" id="seasonBigIcon">🏛️</div>
       <div class="s-details">
@@ -425,29 +776,28 @@
         <div class="rp-bar-container" style="margin:8px 0 4px;max-width:320px">
           <div class="rp-bar-fill" id="seasonProgressBar" style="width:0%"></div>
         </div>
-        <div style="font-size:11px;color:var(--muted)" id="seasonProgressText">0 / 70 Bölüm Tamamlandı</div>
+        <div style="font-size:12px;color:var(--muted)" id="seasonProgressText">0 / 70 Bölüm Tamamlandı</div>
       </div>
     </div>
 
-    <!-- 70 Episodes Grid -->
     <div class="game-panel" style="padding:14px">
       <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center">
         <span id="episodesGridTitle">Episodes (1 - 70)</span>
-        <span style="font-size:10px;color:var(--muted)">Bir bölümü çözünce sıradaki açılır</span>
+        <span style="font-size:11px;color:var(--muted)">Bir bölümü çözünce sıradaki açılır</span>
       </div>
       <div class="episodes-grid" id="episodesGrid"></div>
     </div>
   </div>
 </div>
 
-<!-- PUZZLE VIEW (700 EPISODES ENGINE) -->
+<!-- PUZZLE VIEW -->
 <div id="puzzleScreen" class="screen">
   <div class="page-wrap" style="max-width:500px">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <button onclick="showScreen('worldScreen')">← Season List</button>
-      <div id="puzzleBreadcrumb" style="font-size:11px;color:var(--gold);font-weight:700">Sezon 1 • Bölüm 1</div>
+      <div id="puzzleBreadcrumb" style="font-size:12px;color:var(--gold);font-weight:700">Sezon 1 • Bölüm 1</div>
     </div>
-    <div style="margin-top:12px;position:relative;width:100%;padding-bottom:100%;max-width:480px;margin-left:auto;margin-right:auto;border-radius:6px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.6);border:4px solid var(--board-border);touch-action:none">
+    <div style="margin-top:12px;position:relative;width:100%;padding-bottom:100%;max-width:480px;margin-left:auto;margin-right:auto;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.6);border:4px solid var(--board-border);touch-action:none">
       <div class="board" id="puzzleBoard" style="position:absolute;inset:0"></div>
     </div>
     <div class="puzzle-info">
@@ -476,7 +826,7 @@
         <button onclick="reviewGo(currentReviewMove+1)">Next ▶</button>
         <button onclick="reviewGo(moveHistory.length)">Last ⏭</button>
       </div>
-      <div style="text-align:center;margin-top:8px;color:var(--muted);font-size:12px" id="reviewInfo">Hamle 0 / 0</div>
+      <div style="text-align:center;margin-top:8px;color:var(--muted);font-size:13px" id="reviewInfo">Hamle 0 / 0</div>
     </div>
     <div class="game-panel">
       <div class="panel-title">Ruthless Move Analysis</div>
@@ -485,11 +835,34 @@
   </div>
 </div>
 
+<!-- FLOATING LIQUID GLASS DOCK (INSPIRED BY LAB.html) -->
+<nav id="mcGlassDock" class="mc-glass-dock" aria-label="MasterChess Quick Dock">
+  <div class="mc-dock-frost" aria-hidden="true"></div>
+  <div id="mcDockLens" class="mc-dock-lens" aria-hidden="true"></div>
+  <div class="mc-dock-items" id="mcDockItems">
+    <button type="button" class="mc-dock-btn" data-label="Menu" onclick="showScreen('menuScreen')">🏠</button>
+    <button type="button" class="mc-dock-btn" data-label="Play vs Bot" onclick="goToTimeControl()">🤖</button>
+    <button type="button" class="mc-dock-btn" data-label="Play Online" onclick="showScreen('onlineScreen')">🌐</button>
+    <button type="button" class="mc-dock-btn" data-label="Ranked" onclick="openRankedScreen()">⚔️</button>
+    <button type="button" class="mc-dock-btn" data-label="Daily Puzzle" onclick="openDailyChallenge()">🎯</button>
+    <button type="button" class="mc-dock-btn" data-label="Vision Drill" onclick="openCoordinateTrainer()">🧭</button>
+    <button type="button" class="mc-dock-btn" data-label="Leaderboard" onclick="openLeaderboardModal()">🏆</button>
+    <button type="button" class="mc-dock-btn" data-label="Liquid Glass" onclick="toggleLiquidGlass()">🫧</button>
+  </div>
+</nav>
+
 <div id="impactFrameOverlay"></div>
 <div id="rankUpOverlay"></div>
 <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/app.js"></script>
+<script src="js/svg-icons.js?v=4"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/i18n-20.js"></script>
+<script src="js/liquid-glass-features.js"></script>
+<script src="js/bots-and-modes.js?v=4"></script>
+<script src="js/stockfish-pro.js?v=4"></script>
+<script src="js/pro-suite.js?v=6"></script>
+<script type="module" src="js/firebase-service.js?v=4"></script>
 </body>
 </html>

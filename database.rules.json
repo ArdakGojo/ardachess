@@ -1,0 +1,159 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "accounts": {
+      "$uKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "leaderboard": {
+      ".read": true,
+      ".indexOn": ["elo", "updatedAt"],
+      "$entryId": {
+        ".write": true
+      }
+    },
+    "presence": {
+      ".read": true,
+      "$sessionId": {
+        ".write": true
+      }
+    },
+    "matchmaking": {
+      "$queue": {
+        ".read": true,
+        ".indexOn": ["status", "createdAt"],
+        "$ticketId": {
+          ".write": true
+        }
+      }
+    },
+    "rooms50": {
+      ".read": true,
+      "$roomId": {
+        ".write": true
+      }
+    },
+    "privateRooms": {
+      "$roomCode": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "matches": {
+      "$matchId": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "tournaments": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "communityPoll": {
+      ".read": true,
+      ".write": true
+    },
+    "moderation": {
+      ".read": true,
+      ".write": true
+    },
+    "adminBroadcast": {
+      ".read": true,
+      ".write": true
+    },
+    "adminLogs": {
+      ".read": true,
+      ".write": true
+    },
+    "admins": {
+      ".read": true,
+      ".write": true
+    },
+    "moderators": {
+      ".read": true,
+      ".write": true
+    },
+    "adminConfig": {
+      ".read": true,
+      ".write": true
+    },
+    "serverConfig": {
+      ".read": true,
+      ".write": true
+    },
+    "adminCommands": {
+      "$sessionId": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "antiCheatReports": {
+      ".read": true,
+      ".write": true
+    },
+    "banAppeals": {
+      ".read": true,
+      ".write": true
+    },
+    "globalChat": {
+      ".read": true,
+      ".write": true
+    },
+    "serverStats": {
+      ".read": true,
+      ".write": true
+    },
+    "friends": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "friendRequests": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "friendChallenges": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "fideVerificationRequests": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "approvedFide": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "proMembers": {
+      ".read": true,
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "patreonRequests": {
+      "$userKey": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

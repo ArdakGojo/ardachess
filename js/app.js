@@ -324,6 +324,9 @@ function voteNextUpdate(choice){
   try {
     localStorage.setItem('ustaNextUpdatePoll_v17', JSON.stringify(communityPollState));
   } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.votePoll){
+    window.ArdaFirebase.votePoll(choice);
+  }
   renderCommunityPollUI();
   showToast(choice === 'elo'
     ? '🗳️ Vote Recorded: Advanced ELO & Seasonal Matchmaking System!'
@@ -2265,15 +2268,25 @@ const PIECE_URL = {
   }
 };
 
-/* Acımasız 7 Kademeli Hamle Puanlaması */
+/* Official Chess.com-Accurate 10-Tier Move Classification System */
 const MOVE_CLASSES = {
-  '??': {label:'??', name:'Vahim Hata', cls:'b-blunder',    text:'Felaket! Oyunu doğrudan kaybettiren vahim hata!'},
-  '-!': {label:'-!', name:'Büyük Hata', cls:'b-mistake',    text:'Ağır hata! Ciddi materyal veya pozisyon üstünlüğü verildi.'},
-  '-':  {label:'-',  name:'Hatalı',     cls:'b-inaccuracy', text:'Hatalı hamle! Önemli bir tempo ve baskı kaçırıldı.'},
-  '-+': {label:'-+', name:'Zayıf',      cls:'b-weak',       text:'Pasif/zayıf tercih; motor çok daha keskin bir devam yolu görüyordu.'},
-  '+':  {label:'+',  name:'İyi',        cls:'b-good',       text:'Sağlam ama en keskin motor hamlesi değil.'},
-  '++': {label:'++', name:'Kusursuz',   cls:'b-perfect',    text:'Kusursuz! Motorun 1 numaralı en iyi tercihi.'},
-  '+!': {label:'+!', name:'Efsanevi',   cls:'b-brilliant',  text:'Brilliant! Olağanüstü taş fedası ve derin taktik görüş!'}
+  '!!': {label:'!!',  name:'Brilliant',  cls:'b-brilliant',  text:'Brilliant!! An extraordinary piece sacrifice or deep tactical gem!'},
+  '!':  {label:'!',   name:'Great',      cls:'b-great',      text:'Great! A critical only-move that shifts or saves the game.'},
+  '★':  {label:'★',   name:'Best',       cls:'b-perfect',    text:'Best ★ The #1 engine-recommended move in this position.'},
+  '👍': {label:'👍',  name:'Excellent',  cls:'b-excellent',  text:'Excellent! Nearly as strong as the absolute best move.'},
+  '✓':  {label:'✓',   name:'Good',       cls:'b-good',       text:'Good ✓ A solid, sensible move that keeps the position healthy.'},
+  '📖': {label:'📖',  name:'Book',       cls:'b-book',       text:'Book 📖 Standard opening theory move.'},
+  '?!': {label:'?!',  name:'Inaccuracy', cls:'b-inaccuracy', text:'Inaccuracy ?! Slightly suboptimal — gave away a small edge.'},
+  '?':  {label:'?',   name:'Mistake',    cls:'b-mistake',    text:'Mistake ? A clear error that noticeably worsens your position.'},
+  '✖':  {label:'✖',   name:'Miss',       cls:'b-miss',       text:'Miss ✖ Missed a winning tactic, free piece, or forced checkmate!'},
+  '??': {label:'??',  name:'Blunder',    cls:'b-blunder',    text:'Blunder ?? A catastrophic error that directly loses material or the game!'},
+  // Legacy symbol aliases for older saved games
+  '+!': {label:'!!',  name:'Brilliant',  cls:'b-brilliant',  text:'Brilliant!! An extraordinary piece sacrifice or deep tactical gem!'},
+  '++': {label:'★',   name:'Best',       cls:'b-perfect',    text:'Best ★ The #1 engine-recommended move in this position.'},
+  '+':  {label:'✓',   name:'Good',       cls:'b-good',       text:'Good ✓ A solid, sensible move.'},
+  '-+': {label:'?!',  name:'Inaccuracy', cls:'b-inaccuracy', text:'Inaccuracy ?! Slightly suboptimal.'},
+  '-':  {label:'?!',  name:'Inaccuracy', cls:'b-inaccuracy', text:'Inaccuracy ?! Slightly suboptimal.'},
+  '-!': {label:'?',   name:'Mistake',    cls:'b-mistake',    text:'Mistake ? A clear error.'}
 };
 
 const BOT_DIFFICULTIES = [
@@ -2282,17 +2295,18 @@ const BOT_DIFFICULTIES = [
   { level:3,  id:'bot_cho',        name:'Cho',             elo:800,  depth:2, qDepth:2, skill:7,  blunderRate:0.03, avatar:'🥋', desc:'800 ELO • Fast center control and active tempo player' },
   { level:4,  id:'bot_subzero',    name:'SubZero',         elo:1000, depth:2, qDepth:3, skill:9,  blunderRate:0,    avatar:'🥶', desc:'1000 ELO • Winter tactician who punishes hanging pieces' },
   { level:5,  id:'bot_boreas',     name:'Boreas',          elo:1200, depth:3, qDepth:3, skill:11, blunderRate:0,    avatar:'🏔️', desc:'1200 ELO • North Wind guardian with solid pawn structures' },
-  { level:6,  id:'bot_aegis',      name:'Aegis',           elo:1400, depth:3, qDepth:3, skill:13, blunderRate:0,    avatar:'🛡️', desc:'1400 ELO • Positional pressure and iron bastion defense' },
-  { level:7,  id:'bot_wraith',     name:'Wraith',          elo:1600, depth:3, qDepth:4, skill:15, blunderRate:0,    avatar:'👻', desc:'1600 ELO • Deadly forks, pins, and shadow combinations' },
-  { level:8,  id:'bot_avalanche',  name:'Avalanche',       elo:1800, depth:3, qDepth:4, skill:17, blunderRate:0,    avatar:'🌨️', desc:'1800 ELO • Relentless kingside snowstorm attacker' },
-  { level:9,  id:'bot_bettermoney',name:'Better Money',    elo:2000, depth:4, qDepth:4, skill:18, useHiddenSF:true, sfTime:380, avatar:'💸', desc:'2000 ELO • Cold hard cash calculation & ruthless precision' },
-  { level:10, id:'bot_nyx',        name:'Nyx',             elo:2200, depth:4, qDepth:5, skill:19, useHiddenSF:true, sfTime:500, isNyx:true, avatar:'🐾', desc:'2200 ELO • Cyber-Panther assassin with razor-sharp tactics' },
-  { level:11, id:'bot_leviathan',  name:'Leviathan',       elo:2400, depth:4, qDepth:5, skill:19, useHiddenSF:true, sfTime:620, avatar:'🦈', desc:'2400 ELO • Deep-sea Grandmaster opening book & zero mercy' },
-  { level:12, id:'bot_solaris',    name:'Solaris',         elo:2600, depth:4, qDepth:5, skill:20, useHiddenSF:true, sfTime:740, avatar:'🌌', desc:'2600 ELO • Deep horizon calculation & endgame mastery' },
-  { level:13, id:'bot_kryo',       name:'Kryo-GM',         elo:2800, depth:4, qDepth:6, skill:20, useHiddenSF:true, sfTime:850, avatar:'❄️', desc:'2800 ELO • Sub-zero Super Grandmaster precision' },
-  { level:14, id:'bot_singularity',name:'Singularity',     elo:3000, depth:4, qDepth:6, skill:20, useHiddenSF:true, sfTime:960, avatar:'⚛️', desc:'3000 ELO • Superhuman quantum positional dominance' },
-  { level:15, id:'bot_gmprime',    name:'GM Prime (GOAT)', elo:3200, depth:4, qDepth:6, skill:20, isCarlsen:true,   sfTime:1050, avatar:'👑', desc:'3200 ELO • World Champion opening & endgame wizardry' },
-  { level:16, id:'bot_brilliant',  name:'BRILLIANT',       elo:3400, depth:4, qDepth:6, skill:20, isCarlsen:true,   isBrilliantBot:true, sfTime:1250, avatar:'💫', desc:'3400 ELO • APEX ENGINE! Plays only (+!) Brilliant & (++) Perfect moves' }
+  { level:6,  id:'bot_muzeyyen',   name:'Müzeyyen',        elo:1400, depth:3, qDepth:4, skill:13, useHiddenSF:true, sfTime:190, blunderRate:0, avatar:'🛡️', desc:'1400 ELO • Club Strategist — solid structure, iron defense & sharp tactics' },
+  { level:7,  id:'bot_wraith',     name:'Wraith',          elo:1600, depth:3, qDepth:4, skill:15, useHiddenSF:true, sfTime:240, blunderRate:0, avatar:'👻', desc:'1600 ELO • Tactical Hunter — deadly forks, pins & quiet sacrifices' },
+  { level:8,  id:'bot_avalanche',  name:'Avalanche',       elo:1800, depth:4, qDepth:4, skill:17, useHiddenSF:true, sfTime:300, blunderRate:0, avatar:'🌨️', desc:'1800 ELO • Kingside Aggressor — relentless storm attacks & open files' },
+  { level:9,  id:'bot_bettermoney',name:'Better Money',    elo:2000, depth:4, qDepth:5, skill:18, useHiddenSF:true, sfTime:380, avatar:'💸', desc:'2000 ELO • Candidate Master — clinical calculation & endgame conversion' },
+  { level:10, id:'bot_nyx',        name:'Nyx',             elo:2200, depth:4, qDepth:5, skill:19, useHiddenSF:true, sfTime:480, isNyx:true, avatar:'🐾', desc:'2200 ELO • National Master — razor-sharp counterattacks & prophylaxis' },
+  { level:11, id:'bot_murky',      name:'Murky',           elo:2300, depth:4, qDepth:5, skill:19, useHiddenSF:true, sfTime:560, avatar:'🌫️', desc:'2300 ELO • FIDE Master — thrives in murky complications & deep positional traps' },
+  { level:12, id:'bot_leviathan',  name:'Leviathan',       elo:2400, depth:4, qDepth:5, skill:20, useHiddenSF:true, sfTime:640, avatar:'🦈', desc:'2400 ELO • International Master — deep GM opening book & zero mercy' },
+  { level:13, id:'bot_solaris',    name:'Solaris',         elo:2600, depth:4, qDepth:6, skill:20, useHiddenSF:true, sfTime:760, avatar:'🌌', desc:'2600 ELO • Grandmaster — deep horizon calculation & technical mastery' },
+  { level:14, id:'bot_kryo',       name:'Kryo-GM',         elo:2800, depth:4, qDepth:6, skill:20, useHiddenSF:true, sfTime:880, avatar:'❄️', desc:'2800 ELO • Super Grandmaster — World Championship-grade precision' },
+  { level:15, id:'bot_singularity',name:'Singularity',     elo:3000, depth:4, qDepth:6, skill:20, useHiddenSF:true, sfTime:980, avatar:'⚛️', desc:'3000 ELO • Engine Master — superhuman positional & tactical dominance' },
+  { level:16, id:'bot_gmprime',    name:'GM Prime (GOAT)', elo:3200, depth:4, qDepth:6, skill:20, isCarlsen:true,   sfTime:1100, avatar:'👑', desc:'3200 ELO • Universal World Champion — ruthless opening & endgame wizardry' },
+  { level:17, id:'bot_brilliant',  name:'BRILLIANT',       elo:3400, depth:4, qDepth:6, skill:20, isCarlsen:true,   isBrilliantBot:true, sfTime:1300, avatar:'💫', desc:'3400 ELO • APEX ENGINE — hunts (!!) Brilliant sacrifices & (★) Best moves' }
 ];
 
 const TIME_CONTROLS = [
@@ -2373,6 +2387,7 @@ function saveUserSettings(){
   try {
     localStorage.setItem('ustaUserSettings_v15', JSON.stringify(userSettings));
   } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.scheduleCloudSync) window.ArdaFirebase.scheduleCloudSync();
   applyAllVisualSettings();
 }
 
@@ -2629,12 +2644,62 @@ function authError(id, msg, ok){
 function showLogin(){ showScreen('loginScreen'); }
 function showRegister(){ showScreen('registerScreen'); }
 
+const RECAPTCHA_SITE_KEY = '6Ld-WTguAAAAANavVGOqi_bv4XUKbq07EU97jS0u';
+const MASTERCHESS_PROXY_URL = 'https://chessproxy.kapanogluarda0161.workers.dev';
+
+async function executeRecaptchaV3(action){
+  if(typeof grecaptcha === 'undefined' || !grecaptcha.ready || !grecaptcha.execute){
+    return { ok: true, token: 'offline_fallback' };
+  }
+  const token = await new Promise((resolve) => {
+    try {
+      const timeout = setTimeout(() => resolve('timeout_fallback'), 4000);
+      grecaptcha.ready(() => {
+        grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: action || 'submit' })
+          .then(tok => {
+            clearTimeout(timeout);
+            window._lastRecaptchaToken = tok;
+            resolve(tok || 'fallback');
+          })
+          .catch(() => {
+            clearTimeout(timeout);
+            resolve('error_fallback');
+          });
+      });
+    } catch(e){
+      resolve('error_fallback');
+    }
+  });
+  if(token && !token.endsWith('_fallback') && token !== 'fallback'){
+    try {
+      const vr = await fetch(`${MASTERCHESS_PROXY_URL}/api/verify-recaptcha`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, action })
+      });
+      if(vr.ok){
+        const vd = await vr.json();
+        if(vd && vd.configured && vd.success === false){
+          return { ok: false, reason: '🤖 reCAPTCHA bot check failed — please try again.' };
+        }
+      }
+    } catch(e){}
+  }
+  return { ok: true, token };
+}
+
 async function doLogin(){
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value;
   if(!u || !p){ authError('loginError', 'Tüm alanları doldur'); return; }
+  const capRes = await executeRecaptchaV3('login');
+  if(capRes && capRes.ok === false){ authError('loginError', capRes.reason); return; }
   if(isUserBanned(u)){
     authError('loginError', '🚫 BU HESAP YÖNETİCİ TARAFINDAN BANLANDI! Sebep: ' + getBanReason(u));
+    return;
+  }
+  if(window.ArdaFirebase && window.ArdaFirebase.loginWithCredentials){
+    await window.ArdaFirebase.loginWithCredentials(u, p);
     return;
   }
   const users = getUsers();
@@ -2646,17 +2711,25 @@ async function doLogin(){
 
 async function doRegister(){
   const rawU = document.getElementById('regUser').value;
+  const email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
   const p = document.getElementById('regPass').value;
   const p2 = document.getElementById('regPass2').value;
-  if(!rawU || !p){ authError('regError', 'Tüm alanları doldur'); return; }
+  if(!rawU || !p || !email){ authError('regError', 'Please fill in Username, Email, and Password!'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authError('regError', 'Please enter a valid Email address!'); return; }
   if(rawU.includes(' ')){ authError('regError', 'Kullanıcı adında boşluk olamaz!'); return; }
   const u = rawU.trim();
   if(u.length < 3){ authError('regError', 'Kullanıcı adı en az 3 karakter olmalı'); return; }
   if(!/^[a-zA-Z0-9_]+$/.test(u)){ authError('regError', 'Sadece harf, rakam ve alt çizgi kullanılabilir'); return; }
-  if(p.length < 5){ authError('regError', 'Şifre en az 5 karakter olmalı'); return; }
+  if(p.length < 6){ authError('regError', 'Password must be at least 6 characters!'); return; }
   if(!/[A-Z]/.test(p)){ authError('regError', 'Şifrede en az bir BÜYÜK harf bulunmalı!'); return; }
   if(!/[!@#$%^&*(),.?":{}|<>_\-]/.test(p)){ authError('regError', 'Şifrede en az bir ÖZEL karakter bulunmalı (!, @, #, $, *, vb.)!'); return; }
   if(p !== p2){ authError('regError', 'Şifreler eşleşmiyor'); return; }
+  const capRes = await executeRecaptchaV3('register');
+  if(capRes && capRes.ok === false){ authError('regError', capRes.reason); return; }
+  if(window.ArdaFirebase && window.ArdaFirebase.registerWithCredentials){
+    await window.ArdaFirebase.registerWithCredentials(u, p, email);
+    return;
+  }
   const users = getUsers();
   if(users[u]){ authError('regError', 'Bu kullanıcı adı zaten alınmış'); return; }
   users[u] = {
@@ -2676,6 +2749,15 @@ function loginUser(username){
   currentUser = username;
   playerProfile = { ...users[username].profile };
   solvedPuzzles = new Set(users[username].solved || []);
+  if(Array.isArray(users[username].solvedEpisodes)){
+    solvedEpisodes = new Set(users[username].solvedEpisodes);
+    updateWorldProgressDisplay();
+  }
+  if(Array.isArray(users[username].achievements)){
+    unlockedAchievements = new Set(users[username].achievements);
+  }
+  window.currentUserPhotoURL = users[username].photoURL || null;
+  updateUserBarAvatarUI(window.currentUserPhotoURL, username);
   try{ localStorage.setItem('ustaCurrentUser', username); }catch(e){}
   document.getElementById('userBarName').textContent = username;
   ['loginUser','loginPass','regUser','regPass','regPass2'].forEach(id=>{
@@ -2684,10 +2766,18 @@ function loginUser(username){
   updateProfileUI();
   loadRankState();
   showScreen('menuScreen');
+  if(window.ArdaFirebase && window.ArdaFirebase.onLocalUserLoggedIn){
+    window.ArdaFirebase.onLocalUserLoggedIn(username, users[username]);
+  }
 }
 
 function doLogout(){
+  if(window.ArdaFirebase && window.ArdaFirebase.logout){
+    window.ArdaFirebase.logout();
+  }
   currentUser = null;
+  window.currentUserPhotoURL = null;
+  updateUserBarAvatarUI(null, '');
   playerProfile = { elo:1200, wins:0, draws:0, losses:0 };
   solvedPuzzles = new Set();
   try{ localStorage.removeItem('ustaCurrentUser'); }catch(e){}
@@ -2706,6 +2796,7 @@ function showScreen(id){
     el.classList.add('active');
     if(typeof translateDOMTree === 'function') translateDOMTree(el);
   }
+  if(typeof syncResumeMatchUI === 'function') syncResumeMatchUI();
   if(id === 'onlineScreen'){
     render50RoomsGrid();
     if(!roomCode || document.getElementById('roomCode').textContent.includes('Oluşturuluyor')){
@@ -2753,8 +2844,11 @@ function saveProfile(){
   if(users[currentUser]){
     users[currentUser].profile = playerProfile;
     users[currentUser].solved = [...solvedPuzzles];
+    users[currentUser].solvedEpisodes = [...solvedEpisodes];
+    users[currentUser].achievements = [...unlockedAchievements];
     saveUsers(users);
   }
+  if(window.ArdaFirebase && window.ArdaFirebase.scheduleCloudSync) window.ArdaFirebase.scheduleCloudSync();
   updateProfileUI();
 }
 function calculateElo(myElo, oppElo, score, k=32){
@@ -2771,8 +2865,10 @@ function updateEloWithPerformance(result, oppElo){
     else if(result === 0.5) score = 0.5 + accFactor * 0.2;
     else score = Math.max(0.0, accFactor * 0.2);
   }
-  const nw = calculateElo(old, oppElo || 1200, score);
-  playerProfile.elo = nw;
+  let nw = calculateElo(old, oppElo || 1200, score);
+  if(result === 0) nw = Math.min(old - 1, nw);
+  else if(result === 1) nw = Math.max(old + 1, nw);
+  playerProfile.elo = Math.max(100, nw);
   if(result === 1) { playerProfile.wins++; unlockAchievement('first_win'); }
   else if(result === 0.5) playerProfile.draws++;
   else playerProfile.losses++;
@@ -2972,7 +3068,10 @@ function handleSquarePointerDown(e, context, squareEl, squareName, pieceObj){
     if(!isBotMode() && !isOnlineMode()) return;
     if(pieceObj && pieceObj.color === game.turn() && pieceObj.color === playerColor){
       selectedSquare = squareName;
-      legalMovesForSelected = game.moves({ square:squareName, verbose:true }).map(m=>m.to);
+      const vMoves = typeof window.getVariantLegalMoves === 'function'
+        ? window.getVariantLegalMoves(game, squareName)
+        : game.moves({ square:squareName, verbose:true });
+      legalMovesForSelected = vMoves.map(m=>m.to);
       renderCurrentBoard();
       const updatedSqEl = document.querySelector(`#board .square[data-square="${squareName}"]`) || squareEl;
       startPieceDrag('game', updatedSqEl, squareName, pieceObj, e.clientX, e.clientY);
@@ -2998,7 +3097,10 @@ function handleSquareTouchStart(e, context, squareEl, squareName, pieceObj){
     if(pieceObj && pieceObj.color === game.turn() && pieceObj.color === playerColor){
       e.preventDefault();
       selectedSquare = squareName;
-      legalMovesForSelected = game.moves({ square:squareName, verbose:true }).map(m=>m.to);
+      const vMoves = typeof window.getVariantLegalMoves === 'function'
+        ? window.getVariantLegalMoves(game, squareName)
+        : game.moves({ square:squareName, verbose:true });
+      legalMovesForSelected = vMoves.map(m=>m.to);
       renderCurrentBoard();
       const updatedSqEl = document.querySelector(`#board .square[data-square="${squareName}"]`) || squareEl;
       startPieceDrag('game', updatedSqEl, squareName, pieceObj, t.clientX, t.clientY);
@@ -3053,7 +3155,18 @@ function handleSquareClick(e){
   const piece = game.get(square);
   if(piece && piece.color === game.turn() && piece.color === playerColor){
     selectedSquare = square;
-    legalMovesForSelected = game.moves({ square, verbose:true }).map(m=>m.to);
+    const vMoves = typeof window.getVariantLegalMoves === 'function'
+      ? window.getVariantLegalMoves(game, square)
+      : game.moves({ square, verbose:true });
+    legalMovesForSelected = vMoves.map(m=>m.to);
+    if(gameMode === 'custom-antichess' && legalMovesForSelected.length === 0){
+      const allCap = typeof window.getVariantLegalMoves === 'function' ? window.getVariantLegalMoves(game) : [];
+      if(allCap.some(m => m.captured)){
+        showToast('🔄 Antichess Rule: Capturing is MANDATORY! Pick a glowing piece to capture!');
+      }
+    } else if(customModeState.frozenSquare === square){
+      showToast('🧊 This piece is frozen by the Blizzard for 1 turn!');
+    }
     renderCurrentBoard();
   } else {
     selectedSquare = null;
@@ -3071,6 +3184,13 @@ function attemptMove(from, to){
   if(customModeState.chaosCraters.includes(to)){
     showToast('☄️ Krater karesine hamle yapılamaz!');
     return;
+  }
+  if(typeof window.validateVariantMove === 'function'){
+    const vCheck = window.validateVariantMove(from, to);
+    if(vCheck && !vCheck.ok){
+      showToast(vCheck.reason || 'Illegal move in this variant!');
+      return;
+    }
   }
   const piece = game.get(from);
   if(piece && piece.type === 'p'){
@@ -3101,7 +3221,12 @@ function executeMove(from, to, promotion){
   const obj = { from, to };
   if(promotion) obj.promotion = promotion;
   let result;
-  try{ result = game.move(obj); }catch(e){ return; }
+  const isAntichess = typeof window.getActiveVariantKey === 'function' && window.getActiveVariantKey() === 'antichess';
+  if(isAntichess && typeof window.executeAntichessMove === 'function'){
+    result = window.executeAntichessMove(game, from, to, promotion);
+  } else {
+    try{ result = game.move(obj); }catch(e){ return; }
+  }
   if(!result) return;
 
   if(promotion === 'q') unlockAchievement('queen_promote');
@@ -3133,11 +3258,11 @@ function executeMove(from, to, promotion){
   setTimeout(()=>analyzeMove(moveHistory.length - 1), 25);
 
   if(isOnlineMode()){
-    sendOnlinePacket({ type:'move', from, to, promotion });
+    sendOnlinePacket({ type:'move', from, to, promotion, whiteTime, blackTime, fen:game.fen(), san:result.san });
   }
 
   if(clockRunning) lastTickTime = Date.now();
-  if(game.game_over()){ handleGameOver(); return; }
+  if(!isAntichess && game.game_over()){ handleGameOver(); return; }
 
   updateLiveEvalBar();
 
@@ -3217,7 +3342,8 @@ function tickClock(){
   else if(blackTime <= 0){ clockRunning = false; clearInterval(clockInterval); handleTimeout('b'); }
 }
 function updateClockDisplay(){
-  const topSec = boardFlipped ? whiteTime : blackTime, botSec = boardFlipped ? blackTime : whiteTime;
+  const botSec = playerColor === 'w' ? whiteTime : blackTime;
+  const topSec = playerColor === 'w' ? blackTime : whiteTime;
   const tc = document.getElementById('topClock'), bc = document.getElementById('bottomClock');
   if(tc) tc.textContent = formatTime(topSec);
   if(bc) bc.textContent = formatTime(botSec);
@@ -3365,72 +3491,201 @@ const CARLSEN_BOOK_LINES = [
 let stockfishWorker = null;
 let stockfishReady = false;
 let stockfishCallback = null;
+let stockfishReadyPromise = null;
+let stockfishReadyResolver = null;
+let stockfishLineListeners = [];
 
 function initStockfishEngine(){
-  if(stockfishWorker) return;
-  try {
-    fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')
-      .then(r => r.ok ? r.text() : Promise.reject('fetch_err'))
-      .then(code => {
-        const blob = new Blob([code], { type: 'application/javascript' });
-        const url = URL.createObjectURL(blob);
-        stockfishWorker = new Worker(url);
-        stockfishWorker.onmessage = function(e){
-          const line = typeof e.data === 'string' ? e.data : '';
-          if(line === 'uciok' || line.includes('uciok')){
-            stockfishReady = true;
-            stockfishWorker.postMessage('setoption name Skill Level value 20');
-            stockfishWorker.postMessage('setoption name Contempt value 24');
-            stockfishWorker.postMessage('isready');
-          } else if(line.startsWith('bestmove ')){
-            const parts = line.split(' ');
-            const uciMove = parts[1];
-            if(stockfishCallback){
-              const cb = stockfishCallback;
-              stockfishCallback = null;
-              cb(uciMove);
-            }
-          }
-        };
-        stockfishWorker.postMessage('uci');
-      })
-      .catch(() => { stockfishReady = false; });
-  } catch(e){
-    stockfishReady = false;
+  if(stockfishWorker) return stockfishReadyPromise;
+  if(!stockfishReadyPromise){
+    stockfishReadyPromise = new Promise(resolve => { stockfishReadyResolver = resolve; });
   }
+
+  function attachWorkerHandlers(worker, onFail){
+    worker.onmessage = function(e){
+      const line = typeof e.data === 'string' ? e.data : '';
+      if(line === 'uciok' || line.includes('uciok')){
+        stockfishReady = true;
+        try {
+          worker.postMessage('setoption name Hash value 64');
+          worker.postMessage('setoption name Skill Level value 20');
+          worker.postMessage('setoption name Contempt value 20');
+          worker.postMessage('isready');
+        } catch(err){}
+        if(stockfishReadyResolver){ stockfishReadyResolver(true); stockfishReadyResolver = null; }
+      }
+      if(stockfishLineListeners.length > 0){
+        const listeners = stockfishLineListeners.slice();
+        for(const fn of listeners){
+          try { fn(line); } catch(err){}
+        }
+      }
+      if(line.startsWith('bestmove ')){
+        const parts = line.split(' ');
+        const uciMove = parts[1];
+        if(stockfishCallback){
+          const cb = stockfishCallback;
+          stockfishCallback = null;
+          cb(uciMove);
+        }
+      }
+    };
+    worker.onerror = function(){
+      if(!stockfishReady){
+        try { worker.terminate(); } catch(e){}
+        stockfishWorker = null;
+        if(onFail) onFail();
+      }
+    };
+    stockfishWorker = worker;
+    worker.postMessage('uci');
+  }
+
+  const cdns = [
+    'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js',
+    'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js'
+  ];
+  function tryLoadCdn(idx){
+    if(idx >= cdns.length){
+      stockfishReady = false;
+      if(stockfishReadyResolver){ stockfishReadyResolver(false); stockfishReadyResolver = null; }
+      return;
+    }
+    try {
+      fetch(cdns[idx])
+        .then(r => r.ok ? r.text() : Promise.reject('fetch_err'))
+        .then(code => {
+          const blob = new Blob([code], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          attachWorkerHandlers(new Worker(url), () => tryLoadCdn(idx + 1));
+        })
+        .catch(() => tryLoadCdn(idx + 1));
+    } catch(e){
+      tryLoadCdn(idx + 1);
+    }
+  }
+
+  // Primary: Local WebAssembly Stockfish (10x-20x faster than asm.js, instant same-origin load!)
+  if(typeof WebAssembly === 'object'){
+    try {
+      const wasmWorker = new Worker('vendor/stockfish/stockfish.wasm.js');
+      let bootTimer = setTimeout(() => {
+        if(!stockfishReady){
+          try { wasmWorker.terminate(); } catch(e){}
+          stockfishWorker = null;
+          tryLoadCdn(0);
+        }
+      }, 3500);
+      attachWorkerHandlers(wasmWorker, () => {
+        clearTimeout(bootTimer);
+        tryLoadCdn(0);
+      });
+      return stockfishReadyPromise;
+    } catch(e){
+      // Fall through to CDN asm.js
+    }
+  }
+
+  tryLoadCdn(0);
+  return stockfishReadyPromise;
 }
 
-function askStockfishBestMove(fen, timeMs){
+window.waitForStockfishReady = async function(maxWaitMs = 2600){
+  if(stockfishReady && stockfishWorker) return true;
+  if(!stockfishWorker) initStockfishEngine();
+  if(!stockfishReadyPromise) return false;
+  return Promise.race([
+    stockfishReadyPromise,
+    new Promise(resolve => setTimeout(() => resolve(!!stockfishReady), maxWaitMs))
+  ]);
+};
+
+// Synchronized UCI MultiPV query: flushes stale bestmove via isready/readyok before searching
+window.queryStockfishMultiPV = function(fen, opts){
+  const cfg = Object.assign({ movetime: 450, multiPV: 1, skill: 20, contempt: 12 }, opts || {});
   return new Promise(resolve => {
     if(!stockfishWorker || !stockfishReady){
       resolve(null);
       return;
     }
-    let resolved = false;
-    const timer = setTimeout(() => {
-      if(!resolved){
-        resolved = true;
-        stockfishCallback = null;
-        try { stockfishWorker.postMessage('stop'); } catch(e){}
-        resolve(null);
-      }
-    }, timeMs + 450);
+    let settled = false;
+    let waitingReady = true;
+    const linesByPv = {};
 
-    stockfishCallback = (uciMove) => {
-      if(resolved) return;
-      resolved = true;
-      clearTimeout(timer);
-      resolve(uciMove);
-    };
+    function finish(result){
+      if(settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      const idx = stockfishLineListeners.indexOf(onLine);
+      if(idx >= 0) stockfishLineListeners.splice(idx, 1);
+      resolve(result);
+    }
+
+    const hardTimer = setTimeout(() => {
+      try { stockfishWorker.postMessage('stop'); } catch(e){}
+      const sorted = Object.values(linesByPv).sort((a, b) => a.pvIdx - b.pvIdx);
+      finish(sorted.length > 0 ? { bestmove: sorted[0].uci, lines: sorted } : null);
+    }, cfg.movetime + 1200);
+
+    function onLine(line){
+      if(settled || !line) return;
+      if(waitingReady){
+        if(line === 'readyok' || line.includes('readyok')){
+          waitingReady = false;
+          try {
+            stockfishWorker.postMessage('position fen ' + fen);
+            stockfishWorker.postMessage('go movetime ' + Math.max(80, Math.round(cfg.movetime)));
+          } catch(e){
+            finish(null);
+          }
+        }
+        return;
+      }
+      if(line.startsWith('info ') && line.includes(' pv ')){
+        const pvM = line.match(/\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
+        if(!pvM) return;
+        const mpvM = line.match(/\bmultipv\s+(\d+)/);
+        const depthM = line.match(/\bdepth\s+(\d+)/);
+        const cpM = line.match(/\bscore\s+cp\s+(-?\d+)/);
+        const mateM = line.match(/\bscore\s+mate\s+(-?\d+)/);
+        const pvIdx = mpvM ? parseInt(mpvM[1], 10) : 1;
+        const depth = depthM ? parseInt(depthM[1], 10) : 0;
+        let cp = 0;
+        let mate = null;
+        if(mateM){
+          mate = parseInt(mateM[1], 10);
+          cp = mate > 0 ? (100000 - mate * 100) : (-100000 - mate * 100);
+        } else if(cpM){
+          cp = parseInt(cpM[1], 10);
+        }
+        const prev = linesByPv[pvIdx];
+        if(!prev || depth >= prev.depth){
+          linesByPv[pvIdx] = { pvIdx, uci: pvM[1], cp, mate, depth };
+        }
+      } else if(line.startsWith('bestmove ')){
+        const bestmove = line.split(/\s+/)[1] || null;
+        const sorted = Object.values(linesByPv).sort((a, b) => a.pvIdx - b.pvIdx);
+        finish({ bestmove, lines: sorted });
+      }
+    }
+
+    stockfishLineListeners.push(onLine);
     try {
-      stockfishWorker.postMessage('position fen ' + fen);
-      stockfishWorker.postMessage('go movetime ' + timeMs + ' depth 15');
+      stockfishWorker.postMessage('stop');
+      stockfishWorker.postMessage('setoption name Skill Level value ' + Math.max(0, Math.min(20, Math.round(cfg.skill))));
+      stockfishWorker.postMessage('setoption name Contempt value ' + Math.max(-100, Math.min(100, Math.round(cfg.contempt))));
+      stockfishWorker.postMessage('setoption name MultiPV value ' + Math.max(1, Math.min(8, Math.round(cfg.multiPV))));
+      stockfishWorker.postMessage('isready');
     } catch(e){
-      resolved = true;
-      clearTimeout(timer);
-      resolve(null);
+      finish(null);
     }
   });
+};
+
+function askStockfishBestMove(fen, timeMs, skillLevel){
+  const sk = typeof skillLevel === 'number' ? skillLevel : 20;
+  return window.queryStockfishMultiPV(fen, { movetime: Math.max(120, timeMs || 450), multiPV: 1, skill: sk, contempt: 16 })
+    .then(res => (res && res.bestmove && res.bestmove !== '(none)') ? res.bestmove : null);
 }
 
 /* ============================================================
@@ -3639,12 +3894,13 @@ let carlsenTT = new Map();
 let carlsenKillers = {};
 
 function quiescenceSearch(chess, alpha, beta, qDepth){
+  if(carlsenSearchAborted) return 0;
   if(chess.in_checkmate()) return chess.turn() === 'w' ? -99000 : 99000;
   if(chess.in_draw() || chess.in_stalemate()) return 0;
 
   const inCheck = chess.in_check();
   const standPat = evaluateCarlsenBoard(chess);
-  if(qDepth <= 0 && !inCheck) return standPat;
+  if(qDepth <= 0) return standPat;
 
   const isWhite = chess.turn() === 'w';
   if(!inCheck){
@@ -3657,33 +3913,44 @@ function quiescenceSearch(chess, alpha, beta, qDepth){
     }
   }
 
-  // Eğer şah çekilmişse TÜM kaçış hamlelerini ara, değilse taş alışlarını ve terfileri ara!
+  // Only search check evasions when in check, otherwise ONLY captures & promotions (no quiet check explosion!)
   const allMoves = chess.moves({ verbose:true });
   const moves = inCheck
     ? allMoves.filter(m => !customModeState.chaosCraters.includes(m.to))
-    : allMoves.filter(m => (m.captured || m.promotion || (m.san && m.san.includes('+'))) && !customModeState.chaosCraters.includes(m.to));
+    : allMoves.filter(m => (m.captured || m.promotion) && !customModeState.chaosCraters.includes(m.to));
 
   if(moves.length === 0) return standPat;
   moves.sort((a,b) => scoreMoveOrdering(b, null) - scoreMoveOrdering(a, null));
 
   if(isWhite){
     for(const m of moves){
+      // Delta pruning for hopeless captures
+      if(!inCheck && !m.promotion && m.captured){
+        const gain = PESTO_MG_VALUE[m.captured] || 100;
+        if(standPat + gain + 200 < alpha) continue;
+      }
       const obj = { from:m.from, to:m.to };
       if(m.promotion) obj.promotion = m.promotion;
       chess.move(obj);
       const score = quiescenceSearch(chess, alpha, beta, qDepth - 1);
       chess.undo();
+      if(carlsenSearchAborted) return 0;
       if(score >= beta) return beta;
       if(score > alpha) alpha = score;
     }
     return alpha;
   } else {
     for(const m of moves){
+      if(!inCheck && !m.promotion && m.captured){
+        const gain = PESTO_MG_VALUE[m.captured] || 100;
+        if(standPat - gain - 200 > beta) continue;
+      }
       const obj = { from:m.from, to:m.to };
       if(m.promotion) obj.promotion = m.promotion;
       chess.move(obj);
       const score = quiescenceSearch(chess, alpha, beta, qDepth - 1);
       chess.undo();
+      if(carlsenSearchAborted) return 0;
       if(score <= alpha) return alpha;
       if(score < beta) beta = score;
     }
@@ -4041,18 +4308,38 @@ async function findScaledBotMove(chess, diff){
 }
 
 async function makeBotMove(){
-  if(game.game_over()){ isPlayerTurn = true; return; }
+  const isAntichess = typeof window.getActiveVariantKey === 'function' && window.getActiveVariantKey() === 'antichess';
+  if(!isAntichess && game.game_over()){ isPlayerTurn = true; return; }
+  if(isAntichess && typeof window.getVariantLegalMoves === 'function' && window.getVariantLegalMoves(game).length === 0){ isPlayerTurn = true; return; }
   thinking = true; isPlayerTurn = false;
   document.getElementById('thinkingIndicator').style.display = 'block';
   try {
     await new Promise(r=>setTimeout(r, 200));
     let chosenMove = null;
-    try {
-      const res = await findScaledBotMove(game, botDifficulty || BOT_DIFFICULTIES[4]);
-      if(res && res.move) chosenMove = res.move;
-    } catch(e){}
+    if(typeof window.pickVariantBotMove === 'function'){
+      try {
+        const vPick = window.pickVariantBotMove(game);
+        if(vPick === '__BOT_DROPPED__') return;
+        if(vPick) chosenMove = vPick;
+      } catch(e){}
+    }
     if(!chosenMove){
-      const moves = game.moves({ verbose:true }).filter(m => !customModeState.chaosCraters.includes(m.to));
+      try {
+        const res = await findScaledBotMove(game, botDifficulty || BOT_DIFFICULTIES[4]);
+        if(res && res.move) chosenMove = res.move;
+      } catch(e){}
+    }
+    // Enforce variant legality on any engine-chosen move
+    if(chosenMove && typeof window.getVariantLegalMoves === 'function'){
+      const vLegal = window.getVariantLegalMoves(game);
+      if(vLegal.length > 0 && !vLegal.some(m => m.from === chosenMove.from && m.to === chosenMove.to)){
+        chosenMove = vLegal[Math.floor(Math.random() * vLegal.length)];
+      }
+    }
+    if(!chosenMove){
+      const moves = typeof window.getVariantLegalMoves === 'function'
+        ? window.getVariantLegalMoves(game)
+        : game.moves({ verbose:true }).filter(m => !customModeState.chaosCraters.includes(m.to));
       if(moves.length > 0) chosenMove = moves[0];
     }
     if(chosenMove){
@@ -4060,7 +4347,11 @@ async function makeBotMove(){
       const obj = { from:chosenMove.from, to:chosenMove.to };
       if(chosenMove.promotion) obj.promotion = chosenMove.promotion;
       let result;
-      try{ result = game.move(obj); }catch(e){}
+      if(isAntichess && typeof window.executeAntichessMove === 'function'){
+        result = window.executeAntichessMove(game, chosenMove.from, chosenMove.to, chosenMove.promotion);
+      } else {
+        try{ result = game.move(obj); }catch(e){}
+      }
       if(result){
         lastMove = { from:chosenMove.from, to:chosenMove.to };
         moveHistory.push({
@@ -4086,14 +4377,14 @@ async function makeBotMove(){
         }
         setTimeout(()=>analyzeMove(moveHistory.length - 1), 25);
         if(clockRunning) lastTickTime = Date.now();
-        if(game.game_over()){ handleGameOver(); return; }
+        if(!isAntichess && game.game_over()){ handleGameOver(); return; }
       }
     }
   } catch(e){}
   finally {
     thinking = false;
     document.getElementById('thinkingIndicator').style.display = 'none';
-    if(!game.game_over()){ isPlayerTurn = true; updateTurnIndicator(); renderCardsHud(); }
+    if(isAntichess || !game.game_over()){ isPlayerTurn = true; updateTurnIndicator(); renderCardsHud(); }
   }
 }
 
@@ -4163,37 +4454,52 @@ function analyzeMove(idx){
     const isSac = detectSacrifice(rec);
     const winningPosition = isWhite ? (playedEval > 80) : (playedEval < -80);
 
-    // ACIMASIZ EŞİKLER (Ruthless Thresholds)
+    // Check if move is an Opening Book move (📖)
+    let isBookMove = false;
+    if(idx < 10 && typeof CARLSEN_BOOK_LINES !== 'undefined'){
+      const prefix = moveHistory.slice(0, idx + 1).map(m => m.san);
+      isBookMove = CARLSEN_BOOK_LINES.some(line => prefix.length <= line.length && prefix.every((s, k) => line[k] === s));
+    }
+
+    // Official Chess.com-Accurate Move Classification Thresholds
     let sym;
-    if(isSac && safeLoss <= 3 && winningPosition){
-      sym = '+!'; // Efsanevi (Brilliant)
+    if(isBookMove && safeLoss <= 35){
+      sym = '📖'; // Book
+    } else if(isSac && safeLoss <= 8 && winningPosition){
+      sym = '!!'; // Brilliant
       if(rec.color === playerColor){
         unlockAchievement('brilliant_strike');
         matchTrackingState.brilliantCount = (matchTrackingState.brilliantCount || 0) + 1;
         if(matchTrackingState.brilliantCount >= 2) unlockAchievement('double_brilliant');
         if(matchTrackingState.brilliantCount >= 3) unlockAchievement('triple_brilliant');
       }
+    } else if(safeLoss <= 4 && Math.abs(bestEval) >= 180 && (bestMove && bestMove.san === rec.san)){
+      sym = '!'; // Great (critical high-impact only move)
     } else if(safeLoss <= 4){
-      sym = '++'; // Kusursuz (Sadece motorun 1. tercihi veya <= 0.04 piyon fark)
+      sym = '★'; // Best
     } else if(safeLoss <= 16){
-      sym = '+';  // İyi hamle (En fazla 0.16 piyon kayıp)
+      sym = '👍'; // Excellent
     } else if(safeLoss <= 38){
-      sym = '-+'; // Zayıf hamle (0.17 - 0.38 piyon kayıp)
+      sym = '✓'; // Good
     } else if(safeLoss <= 75){
-      sym = '-';  // Hatalı hamle / Inaccuracy (0.39 - 0.75 piyon kayıp)
+      sym = '?!'; // Inaccuracy
+    } else if(missedMate){
+      sym = '✖'; // Miss (missed forced mate / winning tactic)
     } else if(safeLoss <= 145){
-      sym = '-!'; // Büyük Hata / Mistake (0.76 - 1.45 piyon kayıp)
+      sym = '?'; // Mistake
     } else {
-      sym = '??'; // Vahim Hata / Blunder (> 1.45 piyon kayıp veya taş uyuma)
+      sym = '??'; // Blunder
     }
 
-    // Acımasız Doğruluk Hesabı (Üstel ceza + tavan sınırları)
+    // Accuracy Calculation
     let acc = Math.round(100 * Math.exp(-safeLoss / 46));
     if(sym === '??') acc = Math.min(acc, 10);
-    else if(sym === '-!') acc = Math.min(acc, 35);
-    else if(sym === '-') acc = Math.min(acc, 58);
-    else if(sym === '-+') acc = Math.min(acc, 75);
-    else if(sym === '+') acc = Math.min(acc, 90);
+    else if(sym === '✖') acc = Math.min(acc, 25);
+    else if(sym === '?') acc = Math.min(acc, 40);
+    else if(sym === '?!') acc = Math.min(acc, 65);
+    else if(sym === '✓') acc = Math.min(acc, 85);
+    else if(sym === '👍') acc = Math.min(acc, 95);
+    else if(sym === '📖') acc = Math.max(acc, 95);
     acc = Math.max(0, Math.min(100, acc));
 
     rec.symbol = sym;
@@ -4209,7 +4515,12 @@ function analyzeMove(idx){
     rec.comment = extraCritique;
 
     if(rec.color === playerColor){
-      playerAccuracies.push(rec.accuracy);
+      if(typeof rec._accIdx === 'number' && rec._accIdx >= 0 && rec._accIdx < playerAccuracies.length){
+        playerAccuracies[rec._accIdx] = rec.accuracy;
+      } else {
+        rec._accIdx = playerAccuracies.length;
+        playerAccuracies.push(rec.accuracy);
+      }
       updateAccuracyDisplay();
     }
     if(idx === moveHistory.length - 1) updateLastMove(rec);
@@ -4250,21 +4561,78 @@ function updateAccuracyDisplay(){
   else el.style.color = '#ff3d00';
 }
 
+function getMoveClassLogoSvg(symKey, size = 18){
+  const map = {
+    '!!': { bg: '#1baca6', fg: '#ffffff', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="13.5" font-weight="900" font-family="sans-serif">!!</text>' },
+    '+!': { bg: '#1baca6', fg: '#ffffff', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="13.5" font-weight="900" font-family="sans-serif">!!</text>' },
+    '!':  { bg: '#5c8bb0', fg: '#ffffff', inner: '<text x="12" y="16.8" text-anchor="middle" font-size="15" font-weight="900" font-family="sans-serif">!</text>' },
+    '★':  { bg: '#96bc4b', fg: '#ffffff', inner: '<path d="M12 4.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="currentColor"/>' },
+    '++': { bg: '#96bc4b', fg: '#ffffff', inner: '<path d="M12 4.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="currentColor"/>' },
+    '👍': { bg: '#81b64c', fg: '#ffffff', inner: '<path d="M7.5 12.2l3 3 6-6.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17.2" cy="15.5" r="1.5" fill="currentColor"/>' },
+    '✓':  { bg: '#6b9e45', fg: '#ffffff', inner: '<path d="M7 12.4l3.3 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' },
+    '+':  { bg: '#6b9e45', fg: '#ffffff', inner: '<path d="M7 12.4l3.3 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' },
+    '📖': { bg: '#a88865', fg: '#ffffff', inner: '<path d="M5.5 7.5c2.2 0 4.5.7 6.5 2 2-1.3 4.3-2 6.5-2v9.2c-2.2 0-4.5.7-6.5 2-2-1.3-4.3-2-6.5-2V7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="12" y1="9.5" x2="12" y2="18.5" stroke="currentColor" stroke-width="1.6"/>' },
+    '?!': { bg: '#f7c631', fg: '#111827', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" font-family="sans-serif">?!</text>' },
+    '-+': { bg: '#f7c631', fg: '#111827', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" font-family="sans-serif">?!</text>' },
+    '-':  { bg: '#f7c631', fg: '#111827', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="900" font-family="sans-serif">?!</text>' },
+    '?':  { bg: '#e6912c', fg: '#ffffff', inner: '<text x="12" y="16.8" text-anchor="middle" font-size="15" font-weight="900" font-family="sans-serif">?</text>' },
+    '-!': { bg: '#e6912c', fg: '#ffffff', inner: '<text x="12" y="16.8" text-anchor="middle" font-size="15" font-weight="900" font-family="sans-serif">?</text>' },
+    '✖':  { bg: '#ff7769', fg: '#ffffff', inner: '<path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>' },
+    '??': { bg: '#ca3431', fg: '#ffffff', inner: '<text x="12" y="16.5" text-anchor="middle" font-size="12.5" font-weight="900" font-family="sans-serif">??</text>' }
+  };
+  const cfg = map[symKey] || map['✓'];
+  return `<svg class="mc-move-svg-badge" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45))">
+    <circle cx="12" cy="12" r="11" fill="${cfg.bg}" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>
+    <g fill="${cfg.fg}" color="${cfg.fg}">${cfg.inner}</g>
+  </svg>`;
+}
+
+function renderOnBoardMoveBadge(rec){
+  try {
+    document.querySelectorAll('#board .board-move-class-badge').forEach(n => n.remove());
+    if(!rec || !rec.to || !rec.symbol) return;
+    const sqEl = document.querySelector(`#board .square[data-square="${rec.to}"]`);
+    if(!sqEl) return;
+    const holder = document.createElement('span');
+    holder.className = 'board-move-class-badge';
+    holder.title = `${MOVE_CLASSES[rec.symbol]?.name || rec.symbol}: ${rec.san}`;
+    holder.innerHTML = getMoveClassLogoSvg(rec.symbol, 22);
+    sqEl.appendChild(holder);
+  } catch(e){}
+}
+
 function updateLastMove(rec){
   const el = document.getElementById('lastMoveAnalysis');
   if(!el || !rec || !rec.symbol) return;
-  const sym = MOVE_CLASSES[rec.symbol];
-  const bestHint = (rec.symbol !== '++' && rec.symbol !== '+!' && rec.bestSan && rec.bestSan !== rec.san)
-    ? `<div style="margin-top:4px;font-size:11px;color:var(--gold)">🔍 En İyi Hamle: <b>${rec.bestSan}</b> (Kayıp: -${(rec.loss/100).toFixed(2)} piyon • Doğruluk: %${rec.accuracy})</div>`
-    : `<div style="margin-top:4px;font-size:11px;color:var(--green)">✓ Hamle Doğruluğu: <b>%${rec.accuracy}</b></div>`;
+  const sym = MOVE_CLASSES[rec.symbol] || MOVE_CLASSES['✓'];
+  const isTopTier = ['!!', '+!', '!', '★', '++', '📖'].includes(rec.symbol);
+  const accColor = rec.accuracy >= 90 ? '#1baca6' : rec.accuracy >= 75 ? '#96bc4b' : rec.accuracy >= 50 ? '#f7c631' : '#ca3431';
+  const bestHint = (!isTopTier && rec.bestSan && rec.bestSan !== rec.san)
+    ? `<div style="margin-top:6px;padding:5px 8px;border-radius:7px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:11px;color:#fde68a">
+         💡 Best move was <b>${rec.bestSan}</b> <span style="color:var(--muted)">(Loss: -${((rec.loss || 0)/100).toFixed(2)} pawns)</span>
+       </div>`
+    : `<div style="margin-top:5px;font-size:11px;color:#4ade80;font-weight:700">✓ Engine-approved move!</div>`;
+
   el.innerHTML = `
-    <div style="font-size:13px;margin-bottom:3px">
-      <strong style="color:var(--gold)">${rec.san}</strong>
-      <span class="badge ${sym.cls}">${sym.label} ${sym.name}</span>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      ${getMoveClassLogoSvg(rec.symbol, 34)}
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <strong style="color:#fff;font-size:14.5px;font-family:var(--f-mono)">${rec.san}</strong>
+          <span class="badge ${sym.cls}" style="font-size:11px;padding:2px 7px">${sym.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+          <div style="flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden">
+            <div style="width:${rec.accuracy || 0}%;height:100%;background:${accColor};border-radius:99px"></div>
+          </div>
+          <span style="font-size:10.5px;font-family:var(--f-mono);color:${accColor};font-weight:800">${rec.accuracy || 0}%</span>
+        </div>
+      </div>
     </div>
-    <div style="color:var(--muted);font-size:11px">${sym.text}</div>
+    <div style="color:var(--muted);font-size:11.5px;line-height:1.35">${sym.text}</div>
     ${bestHint}
   `;
+  renderOnBoardMoveBadge(rec);
 }
 
 function renderMovesList(){
@@ -4280,7 +4648,7 @@ function renderMovesList(){
     const w = moveHistory[i];
     const wb = document.createElement('button');
     wb.className = 'move-btn';
-    wb.innerHTML = w.san + (w.symbol ? ` <span class="badge ${MOVE_CLASSES[w.symbol].cls}">${w.symbol}</span>` : '');
+    wb.innerHTML = `<span>${w.san}</span>` + (w.symbol ? ` ${getMoveClassLogoSvg(w.symbol, 15)}` : '');
     wb.onclick = () => reviewSpecific(i);
     list.appendChild(wb);
 
@@ -4288,7 +4656,7 @@ function renderMovesList(){
       const b = moveHistory[i+1];
       const bb = document.createElement('button');
       bb.className = 'move-btn';
-      bb.innerHTML = b.san + (b.symbol ? ` <span class="badge ${MOVE_CLASSES[b.symbol].cls}">${b.symbol}</span>` : '');
+      bb.innerHTML = `<span>${b.san}</span>` + (b.symbol ? ` ${getMoveClassLogoSvg(b.symbol, 15)}` : '');
       bb.onclick = () => reviewSpecific(i+1);
       list.appendChild(bb);
     } else {
@@ -4302,12 +4670,19 @@ function renderMovesList(){
 function updateStatus(){
   const el = document.getElementById('gameStatus');
   if(!el) return;
-  const turn = game.turn() === 'w' ? 'Beyaz' : 'Siyah';
-  let txt = `Sıra: ${turn}`;
-  if(game.in_check()) txt += ' — ⚠️ ŞAH!';
-  if(game.in_checkmate()) txt = '🏁 ŞAH MAT!';
-  else if(game.in_stalemate()) txt = '🤝 PAT!';
-  else if(game.in_draw()) txt = '🤝 Beraberlik';
+  const isMyTurnNow = game.turn() === playerColor;
+  // Keep isPlayerTurn strictly synced with actual board turn in Online/PvP/Tournament matches
+  if(isOnlineMode() && !game.game_over()){
+    isPlayerTurn = isMyTurnNow;
+  }
+  const turn = game.turn() === 'w' ? 'White' : 'Black';
+  const who = isMyTurnNow ? 'Your Turn' : "Opponent's Turn";
+  let txt = `Turn: ${turn} (${who})`;
+  const isAntichess = typeof window.getActiveVariantKey === 'function' && window.getActiveVariantKey() === 'antichess';
+  if(!isAntichess && game.in_check()) txt += ' — ⚠️ CHECK!';
+  if(!isAntichess && game.in_checkmate()) txt = '🏁 CHECKMATE!';
+  else if(!isAntichess && game.in_stalemate()) txt = '🤝 STALEMATE!';
+  else if(!isAntichess && game.in_draw()) txt = '🤝 Draw';
   el.textContent = txt;
   updateTurnIndicator();
 }
@@ -4315,14 +4690,10 @@ function updateStatus(){
 function updateTurnIndicator(){
   const top = document.getElementById('topPlayerRow'), bot = document.getElementById('bottomPlayerRow');
   if(!top || !bot) return;
+  // bottomPlayerRow is ALWAYS you (playerColor), topPlayerRow is ALWAYS opponent — never invert by boardFlipped!
   const playerTurn = game.turn() === playerColor;
-  if(boardFlipped){
-    top.classList.toggle('active', playerTurn);
-    bot.classList.toggle('active', !playerTurn);
-  } else {
-    top.classList.toggle('active', !playerTurn);
-    bot.classList.toggle('active', playerTurn);
-  }
+  bot.classList.toggle('active', playerTurn);
+  top.classList.toggle('active', !playerTurn);
 }
 
 /* ============================================================
@@ -4345,19 +4716,61 @@ function goToTimeControl(){
   showScreen('timeScreen');
 }
 
+function getBotDifficultyTier(elo){
+  if(elo <= 600)  return { key:'beginner',     label:'🌱 Beginner',     color:'#34d399', bg:'rgba(16,185,129,0.16)' };
+  if(elo <= 1100) return { key:'casual',       label:'🛡️ Casual',       color:'#38bdf8', bg:'rgba(56,189,248,0.16)' };
+  if(elo <= 1500) return { key:'intermediate', label:'⚔️ Intermediate', color:'#60a5fa', bg:'rgba(96,165,250,0.16)' };
+  if(elo <= 2000) return { key:'advanced',     label:'🔥 Advanced',     color:'#fb923c', bg:'rgba(251,146,60,0.16)' };
+  if(elo <= 2500) return { key:'master',       label:'👑 Master',       color:'#c084fc', bg:'rgba(168,85,247,0.18)' };
+  if(elo <= 2900) return { key:'grandmaster',  label:'🏆 Grandmaster',  color:'#fbbf24', bg:'rgba(251,191,36,0.18)' };
+  return           { key:'apex',         label:'💎 Apex Boss',    color:'#22d3ee', bg:'rgba(34,211,238,0.20)' };
+}
+
+window.activeBotTierFilter = 'all';
+window.filterBotDifficultyTier = function(tierKey){
+  window.activeBotTierFilter = tierKey || 'all';
+  document.querySelectorAll('.bot-tier-filter-btn').forEach(btn => {
+    btn.classList.toggle('primary', btn.dataset.tier === window.activeBotTierFilter);
+  });
+  document.querySelectorAll('#difficultyGrid .card-select').forEach(card => {
+    const show = window.activeBotTierFilter === 'all' || card.dataset.botTier === window.activeBotTierFilter;
+    card.style.display = show ? '' : 'none';
+  });
+};
+
 function goToDifficulty(){
   const grid = document.getElementById('difficultyGrid');
+  if(grid && !document.getElementById('botTierFilterBar')){
+    const fbar = document.createElement('div');
+    fbar.id = 'botTierFilterBar';
+    fbar.style.cssText = 'display:flex;gap:6px;justify-content:center;align-items:center;margin-bottom:14px;flex-wrap:wrap';
+    const tiers = [
+      { key:'all',          label:'All Bots' },
+      { key:'beginner',     label:'🌱 Beginner' },
+      { key:'casual',       label:'🛡️ Casual' },
+      { key:'intermediate', label:'⚔️ Intermediate' },
+      { key:'advanced',     label:'🔥 Advanced' },
+      { key:'master',       label:'👑 Master' },
+      { key:'grandmaster',  label:'🏆 Grandmaster' },
+      { key:'apex',         label:'💎 Apex Boss' }
+    ];
+    fbar.innerHTML = tiers.map(t => `<button type="button" class="bot-tier-filter-btn${t.key===window.activeBotTierFilter?' primary':''}" data-tier="${t.key}" onclick="filterBotDifficultyTier('${t.key}')" style="padding:5px 11px;font-size:11.5px;border-radius:999px">${t.label}</button>`).join('');
+    grid.parentNode.insertBefore(fbar, grid);
+  }
   grid.innerHTML = '';
   BOT_DIFFICULTIES.forEach(d=>{
+    const tier = getBotDifficultyTier(d.elo);
     const card = document.createElement('div');
     let extraCls = '';
     if(d.isBrilliantBot) extraCls = ' brilliant-bot-card';
     else if(d.isCarlsen) extraCls = ' carlsen-card';
     card.className = 'card-select' + extraCls;
+    card.dataset.botTier = tier.key;
     const starCount = Math.min(6, Math.max(1, Math.ceil(d.level / 3)));
     const starsHtml = ('★'.repeat(starCount) + '☆'.repeat(Math.max(0, 6 - starCount)));
     const portraitUri = generate3DBotPortraitUri(d);
     card.innerHTML = `
+      <div style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;margin-bottom:6px;background:${tier.bg};color:${tier.color};border:1px solid ${tier.color}55">${tier.label}</div>
       <img class="bot-3d-portrait" src="${portraitUri}" alt="${d.name}">
       <div class="stars" style="${d.isBrilliantBot ? 'color:#00e5ff;text-shadow:0 0 8px #00e5ff' : d.isCarlsen ? 'color:#fde047;text-shadow:0 0 8px #f59e0b' : ''}">${starsHtml}</div>
       <div class="name" style="${d.isBrilliantBot ? 'color:#00e5ff;font-size:16px' : d.isCarlsen ? 'color:#fde047;font-size:16px' : ''}">${d.name}</div>
@@ -4367,6 +4780,7 @@ function goToDifficulty(){
     card.onclick = () => startBotGame(d);
     grid.appendChild(card);
   });
+  window.filterBotDifficultyTier(window.activeBotTierFilter);
   showScreen('difficultyScreen');
 }
 
@@ -4448,28 +4862,70 @@ function startFreshGame(){
 }
 
 function setupGameUI(name, subLabel, avatar){
-  document.getElementById('topName').textContent = name;
+  const topNameEl = document.getElementById('topName');
+  if(topNameEl){
+    let topPrefix = '';
+    if(typeof isOnlineMode === 'function' && isOnlineMode() && typeof currentGameInfo !== 'undefined' && currentGameInfo){
+      if(currentGameInfo.opponentTitle){
+        topPrefix += `<span class="chess-title-badge" style="margin-right:4px;font-size:10px;padding:1px 5px">${currentGameInfo.opponentTitle}</span>`;
+      }
+      if(currentGameInfo.opponentRank){
+        topPrefix += `<span class="match-rank-pill">${currentGameInfo.opponentRank}</span>`;
+      }
+    }
+    topNameEl.innerHTML = `${topPrefix}<span>${String(name || 'Opponent').replace(/</g, '&lt;')}</span>`;
+  }
   document.getElementById('topElo').textContent = subLabel;
   const topAv = document.getElementById('topAvatar');
   if(topAv){
-    if(typeof avatar === 'string' && avatar.startsWith('data:image/')){
-      topAv.innerHTML = `<img src="${avatar}" alt="${name}">`;
+    if(typeof avatar === 'string' && (avatar.startsWith('data:image/') || avatar.startsWith('http://') || avatar.startsWith('https://'))){
+      topAv.innerHTML = `<img src="${avatar}" referrerpolicy="no-referrer" alt="${name}">`;
     } else {
-      topAv.textContent = avatar;
+      topAv.textContent = avatar || '🤖';
     }
   }
-  document.getElementById('bottomName').textContent = currentUser || 'You';
+  const bottomNameEl = document.getElementById('bottomName');
+  if(bottomNameEl){
+    let myFideTitle = (typeof playerProfile !== 'undefined' && playerProfile?.fideTitle) || '';
+    if(!myFideTitle){
+      try {
+        const savedF = JSON.parse(localStorage.getItem('mcVerifiedFide_v1') || 'null');
+        if(savedF && savedF.verified && savedF.title) myFideTitle = savedF.title;
+      } catch(e){}
+    }
+    let myRankLabel = '';
+    try {
+      if(typeof getCurrentRankInfo === 'function'){
+        myRankLabel = getCurrentRankInfo()?.fullName || '';
+      }
+    } catch(e){}
+    const titleHtml = myFideTitle ? `<span class="chess-title-badge" style="font-size:10px;padding:1px 5px">${myFideTitle}</span>` : '';
+    const rankHtml = myRankLabel ? `<span class="match-rank-pill">${myRankLabel}</span>` : '';
+    const safeName = String(currentUser || 'You').replace(/</g, '&lt;');
+    bottomNameEl.innerHTML = `${titleHtml}<span class="match-player-uname">${safeName}</span>${rankHtml}`;
+  }
   const botAv = document.getElementById('bottomAvatar');
+  const myPhoto = window.currentUserPhotoURL;
   if(isRankedMode()){
     const rInfo = getCurrentRankInfo();
     document.getElementById('bottomElo').textContent = rInfo.fullName + ' (' + playerRank.rp + ' RP)';
     if(botAv && rInfo.svgUrl) botAv.innerHTML = `<img src="${rInfo.svgUrl}" alt="${rInfo.fullName}">`;
   } else if(isCustomMode()){
     document.getElementById('bottomElo').textContent = 'Unranked Fun Mode';
-    if(botAv) botAv.textContent = '👤';
+    if(botAv){
+      if(myPhoto) botAv.innerHTML = `<img src="${myPhoto}" referrerpolicy="no-referrer" alt="${currentUser || 'You'}">`;
+      else botAv.textContent = '👤';
+    }
   } else {
     document.getElementById('bottomElo').textContent = 'ELO ' + playerProfile.elo;
-    if(botAv) botAv.textContent = '👤';
+    if(botAv){
+      if(myPhoto) botAv.innerHTML = `<img src="${myPhoto}" referrerpolicy="no-referrer" alt="${currentUser || 'You'}">`;
+      else botAv.textContent = '👤';
+    }
+  }
+  const chatPanel = document.getElementById('onlineChatPanel');
+  if(chatPanel){
+    chatPanel.style.display = isOnlineMode() ? 'block' : 'none';
   }
 }
 
@@ -4493,22 +4949,87 @@ function newGameSameSettings(){
   }
 }
 
+function syncResumeMatchUI(){
+  const hasLive = typeof gameStarted !== 'undefined' && gameStarted && typeof game !== 'undefined' && game && !game.game_over();
+  const onGame = document.getElementById('gameScreen')?.classList.contains('active');
+  const banner = document.getElementById('resumeMatchBanner');
+  const meta = document.getElementById('resumeMatchMeta');
+  if(banner){
+    banner.style.display = (hasLive && !onGame) ? 'flex' : 'none';
+    if(meta && hasLive){
+      const opp = (typeof currentGameInfo !== 'undefined' && currentGameInfo?.opponentName) ? currentGameInfo.opponentName : 'Opponent';
+      const mvCount = (typeof moveHistory !== 'undefined') ? Math.ceil(moveHistory.length / 2) : 0;
+      meta.textContent = `vs ${opp} • Move ${mvCount} • ${isOnlineMode() ? 'Live Online Match' : 'Paused Bot/Variant Match'}`;
+    }
+  }
+  let pill = document.getElementById('floatingReturnMatchPill');
+  if(hasLive && !onGame){
+    if(!pill){
+      pill = document.createElement('button');
+      pill.id = 'floatingReturnMatchPill';
+      pill.type = 'button';
+      pill.className = 'primary';
+      pill.style.cssText = 'position:fixed;top:14px;right:16px;z-index:950;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:900;box-shadow:0 8px 24px rgba(16,185,129,0.45);border:1.5px solid #6ee7b7';
+      pill.onclick = () => resumeActiveMatch();
+      document.body.appendChild(pill);
+    }
+    pill.textContent = '▶ Return to Active Match';
+    pill.style.display = 'inline-flex';
+  } else if(pill){
+    pill.style.display = 'none';
+  }
+}
+
+function pauseAndGoToMenu(){
+  if(!isOnlineMode()){
+    if(clockInterval) clearInterval(clockInterval);
+    clockRunning = false;
+  }
+  closeModal();
+  showScreen('menuScreen');
+  syncResumeMatchUI();
+  showToast('⏸️ Match kept alive! Click "▶ Return to Match" anytime to jump back in.', 3400);
+}
+
+function resumeActiveMatch(){
+  if(!gameStarted || !game || game.game_over()){
+    syncResumeMatchUI();
+    showToast('No active match to resume.');
+    return;
+  }
+  closeModal();
+  showScreen('gameScreen');
+  renderCurrentBoard();
+  renderMovesList();
+  updateStatus();
+  updateClockDisplay();
+  if(!clockRunning && !game.game_over()) startClock();
+  syncResumeMatchUI();
+  showToast('▶️ Returned to your active match!');
+}
+
+function abandonPausedMatch(){
+  doResignAndLeave();
+  syncResumeMatchUI();
+}
+
 function confirmLeaveGame(){
-  if(gameStarted && (isBotMode() || isOnlineMode())){
+  if(gameStarted && !game.game_over() && (isBotMode() || isOnlineMode())){
     const isRanked = isRankedMode();
     const isFun = isCustomMode();
     openModal(`
-      <h2>Oyundan Çık?</h2>
-      <p>${
+      <h2>Leave or Pause Match?</h2>
+      <p style="font-size:13px">${
         isRanked
-          ? '⚠️ <b>Dereceli Maç Devam Ediyor!</b> Oyundan çıkarsan maç mağlubiyet sayılacak ve <b>Rank RP puanı</b> kaybedeceksin (ELO değişmez).'
+          ? '⚠️ <b>Ranked Match Active!</b> You can return to the menu while keeping your match alive, or resign to end it.'
           : isFun
-          ? '🎲 <b>Eğlence Modu Devam Ediyor!</b> Çıkarsan oyun sonlanır (ELO veya Rank puanına hiçbir etkisi olmaz).'
-          : '📊 <b>ELO Maçı Devam Ediyor!</b> Oyundan çıkarsan teslim olmuş sayılacaksın ve <b>ELO puanın</b> düşecek.'
+          ? '🎲 <b>Custom Variant Active!</b> You can pause and return to this match anytime, or end it now.'
+          : '♟️ <b>Match In Progress!</b> You can go to the menu and return to this exact position anytime, or resign.'
       }</p>
-      <div class="modal-buttons">
-        <button onclick="closeModal()">Oyuna Dön</button>
-        <button class="danger" onclick="closeModal();doResignAndLeave()">Teslim Ol ve Çık</button>
+      <div class="modal-buttons" style="flex-wrap:wrap">
+        <button class="primary" onclick="closeModal()">▶ Continue Match</button>
+        <button class="gold" onclick="pauseAndGoToMenu()">⏸️ Menu (Return Later)</button>
+        <button class="danger" onclick="closeModal();doResignAndLeave()">🏳️ Resign & End</button>
       </div>
     `);
   } else {
@@ -4525,6 +5046,7 @@ function doResignAndLeave(){
   closeAllOnlineConnections();
   closeModal();
   showScreen('menuScreen');
+  syncResumeMatchUI();
 }
 
 /* ============================================================
@@ -4548,7 +5070,16 @@ function finalizeMatchOutcome(result, title, msg){
   if(selectedTimeControl && selectedTimeControl.time <= 180 && result === 1) unlockAchievement('blitz_master');
   try { checkEndgameAchievements(result); } catch(e){}
 
+  if(window.ArdaFirebase && window.ArdaFirebase.recordMatchEnd){
+    try { window.ArdaFirebase.recordMatchEnd(result, title, msg); } catch(e){}
+  }
+
   // 1) TURNUVA MAÇI İSE
+  if(tourney.active && tourney.inMatch && tourney.useFirebase && window.ArdaFirebase && window.ArdaFirebase.reportTourneyMatchResult){
+    tourney.inMatch = false;
+    window.ArdaFirebase.reportTourneyMatchResult(result, title, msg);
+    return;
+  }
   if(tourney.active && tourney.inMatch){
     const iWon = result === 1;
     const myRound = tourney.matchRound;
@@ -4575,10 +5106,18 @@ function finalizeMatchOutcome(result, title, msg){
     return;
   }
 
-  // 2) KAOS / EĞLENCE MODLARI -> HİÇBİR ŞEYE ETKİ ETMEZ!
+  // 2) FUN MODES -> UPDATES DEDICATED PER-MODE FUN ELO (SEPARATE FROM STANDARD ELO & RANKED RP)
   if(isCustomMode()){
     if(gameMode === 'custom-chaos' && result === 1) unlockAchievement('chaos_ruler');
-    showCustomFunGameOver(title, msg);
+    const modeKey = (customModeState && customModeState.activeMode) || gameMode.replace(/^custom-/, '');
+    const oppElo = (currentGameInfo && currentGameInfo.opponentElo) ? currentGameInfo.opponentElo : 1200;
+    let funEloLine = '';
+    if(typeof window.updateFunModeElo === 'function'){
+      const fe = window.updateFunModeElo(modeKey, result, oppElo);
+      const sign = fe.delta >= 0 ? '+' : '';
+      funEloLine = ` • 🏆 ${fe.modeLabel} ELO: ${fe.oldElo} → ${fe.newElo} (${sign}${fe.delta})`;
+    }
+    showCustomFunGameOver(title, msg + funEloLine);
     return;
   }
 
@@ -4598,6 +5137,14 @@ function finalizeMatchOutcome(result, title, msg){
 
 function handleGameOver(){
   let result = 0, title = 'Oyun Bitti', msg = '';
+  if((gameMode === 'custom-antichess' || (typeof window.getActiveVariantKey === 'function' && window.getActiveVariantKey() === 'antichess')) && game.in_stalemate()){
+    // Official Antichess Rule: Stalemated player WINS immediately!
+    const stalematedWon = game.turn() === playerColor;
+    if(stalematedWon){ result = 1; title = '🔄 Antichess Victory!'; msg = 'Stalemate! Having no legal moves wins in Antichess!'; }
+    else { result = 0; title = '🔄 Opponent Won Antichess'; msg = 'Opponent was stalemated and wins by Antichess rules!'; }
+    finalizeMatchOutcome(result, title, msg);
+    return;
+  }
   if(game.in_checkmate()){
     const winner = game.turn() === 'w' ? 'b' : 'w';
     if(winner === playerColor){ result = 1; title = '🏆 Kazandın!'; msg = 'Şah mat!'; }
@@ -5287,14 +5834,32 @@ function getModerationDB(){
 }
 function saveModerationDB(db){
   try { localStorage.setItem('ustaModDB', JSON.stringify(db)); } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.syncModerationDB) window.ArdaFirebase.syncModerationDB(db);
+}
+function findBanRecord(u){
+  if(!u) return null;
+  const db = getModerationDB();
+  if(!db || !db.bans) return null;
+  const raw = String(u).trim();
+  const low = raw.toLowerCase();
+  const clean = low.replace(/[.#$\[\]\/\s@]+/g, '_').replace(/[^a-z0-9_\-]/g, '').slice(0, 40);
+  if(db.bans[raw]) return db.bans[raw];
+  if(db.bans[low]) return db.bans[low];
+  if(db.bans[clean]) return db.bans[clean];
+  for(const k of Object.keys(db.bans)){
+    const rec = db.bans[k];
+    if(k.toLowerCase() === low || (rec && rec.name && String(rec.name).toLowerCase() === low)){
+      return rec;
+    }
+  }
+  return null;
 }
 function isUserBanned(u){
-  const db = getModerationDB();
-  return !!(db.bans && db.bans[u]);
+  return !!findBanRecord(u);
 }
 function getBanReason(u){
-  const db = getModerationDB();
-  return (db.bans && db.bans[u]) ? db.bans[u].reason : 'Kural ihlali';
+  const rec = findBanRecord(u);
+  return (rec && rec.reason) ? rec.reason : 'FairPlay / Rule Violation';
 }
 
 const ADMIN_CLI_COMMANDS = [
@@ -6421,10 +6986,18 @@ function startCustomMode(mode){
   if(badge){
     badge.style.display = 'inline-block';
     badge.className = 'game-mode-badge';
-    badge.style.background = mode === 'chaos' ? 'rgba(236,72,153,.2)' : mode === 'cards' ? 'rgba(139,92,246,.2)' : 'rgba(239,68,68,.2)';
-    badge.style.color = mode === 'chaos' ? '#f472b6' : mode === 'cards' ? '#a78bfa' : '#f87171';
-    badge.style.borderColor = badge.style.color;
-    badge.textContent = mode === 'chaos' ? '🌀 KAOS (DERECESİZ)' : mode === 'cards' ? '🃏 KARTLI (DERECESİZ)' : '☠️ ÖLÜM MAÇI (DERECESİZ)';
+    const modeStyles = {
+      chaos:     { bg: 'rgba(236,72,153,.2)',  col: '#f472b6', txt: '🌀 CHAOS CHESS (UNRANKED)' },
+      cards:     { bg: 'rgba(139,92,246,.2)',  col: '#a78bfa', txt: '🃏 CARD CHESS (UNRANKED)' },
+      deathmatch:{ bg: 'rgba(239,68,68,.2)',   col: '#f87171', txt: '☠️ DEATHMATCH (30s STEAL)' },
+      blizzard:  { bg: 'rgba(56,189,248,.2)',  col: '#38bdf8', txt: '🌨️ BLIZZARD FREEZE (UNRANKED)' },
+      tamerlane: { bg: 'rgba(245,158,11,.2)',  col: '#fbbf24', txt: '🐫 TAMERLANE CHESS (CITADEL)' }
+    };
+    const st = modeStyles[mode] || modeStyles.deathmatch;
+    badge.style.background = st.bg;
+    badge.style.color = st.col;
+    badge.style.borderColor = st.col;
+    badge.textContent = st.txt;
   }
 
   const hudPanel = document.getElementById('cardsHudPanel');
@@ -6432,6 +7005,9 @@ function startCustomMode(mode){
     if(mode === 'cards'){
       hudPanel.style.display = 'block';
       customModeState.cards = [ALL_CHESS_CARDS[0], ALL_CHESS_CARDS[1], ALL_CHESS_CARDS[2], ALL_CHESS_CARDS[3]];
+      renderCardsHud();
+    } else if(mode === 'tamerlane'){
+      hudPanel.style.display = 'block';
       renderCardsHud();
     } else {
       hudPanel.style.display = 'none';
@@ -6442,10 +7018,19 @@ function startCustomMode(mode){
   updateStatus();
   updateClockDisplay();
   startClock();
-  showToast(mode === 'chaos' ? '🌀 Kaos Satrancı Başladı! (ELO/Rank Etkilemez)' : mode === 'cards' ? '🃏 Kartlı Satranç Başladı! (ELO/Rank Etkilemez)' : '☠️ Ölüm Satrancı Başladı!');
+  const modeToasts = {
+    chaos: '🌀 Chaos Chess Started! Meteors & Cosmic Warps every 3 moves!',
+    cards: '🃏 Card Chess Started! Use your Power Cards wisely!',
+    deathmatch: '☠️ Deathmatch Started! Every capture steals time from your opponent!',
+    blizzard: '🌨️ Blizzard Chess Started! A random piece freezes every 4 moves!',
+    tamerlane: '🐫 Tamerlane Chess Started! Reach the enemy Citadel (a8/h8) with your King or use War Units!'
+  };
+  showToast(modeToasts[mode] || modeToasts.deathmatch);
 }
 
 function renderCardsHud(){
+  const vKey = typeof window.getActiveVariantKey === 'function' ? window.getActiveVariantKey() : null;
+  if(gameMode === 'custom-babychess' || gameMode === 'custom-crazyhouse' || vKey === 'babychess' || vKey === 'crazyhouse') return;
   const list = document.getElementById('cardsHudList');
   if(!list) return;
   list.innerHTML = customModeState.cards.map((c, idx) => `
@@ -6487,8 +7072,9 @@ function playChessCard(idx){
     }
   } else if(card.id === 'promote'){
     const board = game.board();
-    for(let r=0; r<8; r++){
-      for(let f=0; f<8; f++){
+    let promoted = false;
+    for(let r=0; r<8 && !promoted; r++){
+      for(let f=0; f<8 && !promoted; f++){
         const p = board[r][f];
         if(p && p.type === 'p' && p.color === playerColor){
           const sq = sqName(f, 7-r);
@@ -6496,7 +7082,7 @@ function playChessCard(idx){
           game.put({ type: 'n', color: playerColor }, sq);
           renderCurrentBoard();
           showToast(`⭐ ${sq} piyonun Şövalye Atına dönüştü!`);
-          break;
+          promoted = true;
         }
       }
     }
@@ -6535,14 +7121,16 @@ function triggerChaosEvent(){
     }
     if(myPieces.length >= 2){
       const p1 = myPieces[Math.floor(Math.random() * myPieces.length)];
-      let p2 = myPieces[Math.floor(Math.random() * myPieces.length)];
-      while(p2 === p1) p2 = myPieces[Math.floor(Math.random() * myPieces.length)];
-      game.remove(p1.square);
-      game.remove(p2.square);
-      game.put(p1.piece, p2.square);
-      game.put(p2.piece, p1.square);
-      renderCurrentBoard();
-      showToast(`🌪️ KOZMİK IŞINLANMA! ${p1.square} ile ${p2.square} yer değiştirdi!`);
+      let candidates = myPieces.filter(x => x !== p1 && !(p1.piece.type === 'p' && (x.square[1] === '1' || x.square[1] === '8')) && !(x.piece.type === 'p' && (p1.square[1] === '1' || p1.square[1] === '8')));
+      if(candidates.length > 0){
+        const p2 = candidates[Math.floor(Math.random() * candidates.length)];
+        game.remove(p1.square);
+        game.remove(p2.square);
+        game.put(p1.piece, p2.square);
+        game.put(p2.piece, p1.square);
+        renderCurrentBoard();
+        showToast(`🌪️ KOZMİK IŞINLANMA! ${p1.square} ile ${p2.square} yer değiştirdi!`);
+      }
     }
   } else if(ev === 'storm'){
     showToast('⚡ ELEKTRİK FIRTINASI! Tahta manyetik alana kapıldı!');
@@ -6633,6 +7221,7 @@ function saveRankState(){
       }
     }
   } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.scheduleCloudSync) window.ArdaFirebase.scheduleCloudSync();
   renderRankUI();
 }
 
@@ -6978,9 +7567,11 @@ function getDefaultWsUrl(){
 }
 
 function initWebSocketClient(forceUrl){
-  const targetUrl = forceUrl !== undefined ? forceUrl : getDefaultWsUrl();
-  if(!targetUrl){
-    updateWsStatusUI(false, 'Cloudflare P2P + Localhost Modu Aktif (50 Oda Hazır)');
+  const targetUrl = (typeof forceUrl === 'string') ? forceUrl.trim() : '';
+  const isStaticHost = !targetUrl || /vercel\.app|netlify\.app|github\.io|localhost|127\.0\.0\.1/i.test(targetUrl);
+  if(isStaticHost){
+    // Live multiplayer runs on Firebase Realtime Database; skip legacy WebSocket handshake on static hosts
+    updateWsStatusUI(true, 'Firebase Realtime Database (MasterChess Cloud)');
     render50RoomsGrid();
     return;
   }
@@ -7076,6 +7667,9 @@ function render50RoomsGrid(){
 }
 
 function refresh50RoomsUI(){
+  if(window.ArdaFirebase && window.ArdaFirebase.refreshRooms50){
+    window.ArdaFirebase.refreshRooms50();
+  }
   if(wsConnected){
     wsSend({ type:'get-rooms' });
   }
@@ -7087,6 +7681,12 @@ function refresh50RoomsUI(){
 async function enterRoom50(roomNum){
   const status = document.getElementById('matchStatus');
   if(status) status.textContent = `Oda #${roomNum} bağlanıyor...`;
+
+  // 0) Firebase Realtime Database bağlıysa canlı 50 Oda sistemini kullan
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    await window.ArdaFirebase.enterRoom50(roomNum);
+    return;
+  }
 
   // 1) WebSocket sunucusu bağlıysa doğrudan odaya gir
   if(wsConnected){
@@ -7275,6 +7875,11 @@ function broadcastLocalSignal(pkt){
 
 function onLocalNetSignal(pkt){
   if(!pkt || pkt.senderTabId === myLocalTabId) return;
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    if(pkt.kind === 'mm-seek' || pkt.kind === 'mm-pair' || pkt.kind === 'room50-enter' || pkt.kind === 'room-join' || pkt.kind === 'room-accept'){
+      return;
+    }
+  }
 
   // 1) Localhost Hızlı Eşleşme (Matchmaking) Keşfi
   if(pkt.kind === 'mm-seek' && matchmakingActive){
@@ -7364,7 +7969,9 @@ function getMyNetworkProfile(){
   return {
     name: currentUser || 'Oyuncu',
     elo: playerProfile.elo || 1200,
-    rankName: getCurrentRankInfo().fullName
+    rankName: getCurrentRankInfo().fullName,
+    photoURL: window.currentUserPhotoURL || null,
+    uid: (window.ArdaFirebase && window.ArdaFirebase.getUid) ? window.ArdaFirebase.getUid() : null
   };
 }
 
@@ -7384,12 +7991,17 @@ function completeLocalPairing(matchId, hostFlag, oppInfo, isRankedGame){
 }
 
 function isOnlineConnected(){
+  if(window.ArdaFirebase && window.ArdaFirebase.hasActiveMatch && window.ArdaFirebase.hasActiveMatch()) return true;
   if(usingLocalTransport && activeLocalMatchId) return true;
   if(peerConnection && peerConnection.open) return true;
   return false;
 }
 
 function sendOnlinePacket(payload){
+  if(window.ArdaFirebase && window.ArdaFirebase.hasActiveMatch && window.ArdaFirebase.hasActiveMatch()){
+    window.ArdaFirebase.sendMatchPacket(payload);
+    return;
+  }
   if(wsConnected && activeLocalMatchId && String(activeLocalMatchId).startsWith('ws_')){
     wsSend({ type:'relay', matchId:activeLocalMatchId, payload:payload });
     return;
@@ -7406,6 +8018,9 @@ function sendOnlinePacket(payload){
 }
 
 function closeAllOnlineConnections(){
+  if(window.ArdaFirebase && window.ArdaFirebase.leaveActiveMatchAndQueues){
+    window.ArdaFirebase.leaveActiveMatchAndQueues();
+  }
   if(localDiscoveryInterval){ clearInterval(localDiscoveryInterval); localDiscoveryInterval = null; }
   if(usingLocalTransport && activeLocalMatchId){
     usingLocalTransport = false;
@@ -7430,12 +8045,16 @@ function initHost(forceRetry){
   isHost = true;
   usingLocalTransport = false;
 
-  // Anında Localhost Oda Kodu üret (hem localhost'ta anında çalışır, hem PeerJS bu ID ile açılır)
+  // Anında Oda Kodu üret (Firebase RTDB + Localhost + PeerJS)
   const shortCode = 'ODA-' + Math.floor(1000 + Math.random() * 9000);
   roomCode = shortCode;
   document.getElementById('roomCode').textContent = shortCode;
-  document.getElementById('hostStatus').textContent = '✓ Localhost Oda Hazır! Küresel sunucuya da kaydediliyor...';
+  document.getElementById('hostStatus').textContent = '✓ Firebase Cloud Oda Hazırlanıyor...';
   document.getElementById('hostStatus').style.color = 'var(--green)';
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    window.ArdaFirebase.hostPrivateRoom(shortCode);
+    return;
+  }
 
   try {
     peer = makePeer('usta-room-' + shortCode);
@@ -7467,8 +8086,12 @@ function joinRoom(){
   if(!rawInput){ showToast('Lütfen geçerli bir oda kodu gir'); return; }
   const normCode = /^\d{4}$/.test(rawInput) ? ('ODA-' + rawInput) : rawInput.toUpperCase();
   isHost = false;
-  document.getElementById('joinStatus').textContent = 'Küresel Bulut ve P2P üzerinden odaya bağlanılıyor...';
+  document.getElementById('joinStatus').textContent = 'Firebase Realtime Database üzerinden odaya bağlanılıyor...';
   document.getElementById('joinStatus').style.color = 'var(--gold)';
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    window.ArdaFirebase.joinPrivateRoom(normCode);
+    return;
+  }
 
   const sendJoinAttempt = () => {
     if(gameStarted) return;
@@ -7544,8 +8167,9 @@ function startOnlineGame(oppInfo){
   const oppName = (oppInfo && oppInfo.name) ? oppInfo.name : 'Canlı Rakip';
   const oppElo = (oppInfo && oppInfo.elo) ? oppInfo.elo : 1200;
   const oppRank = (oppInfo && oppInfo.rankName) ? oppInfo.rankName : 'Cadet III';
+  const oppPhoto = (oppInfo && oppInfo.photoURL) ? oppInfo.photoURL : null;
 
-  currentGameInfo = { opponentElo:oppElo, opponentName:oppName, opponentRank:oppRank };
+  currentGameInfo = { opponentElo:oppElo, opponentName:oppName, opponentRank:oppRank, opponentPhoto:oppPhoto };
   whiteTime = selectedTimeControl.time;
   blackTime = selectedTimeControl.time;
   whiteIncrement = selectedTimeControl.increment || 0;
@@ -7554,7 +8178,8 @@ function startOnlineGame(oppInfo){
   drawOfferPending = false;
   pendingDrawModalOpen = false;
   startFreshGame();
-  setupGameUI(oppName, isRankedMode() ? oppRank : ('ELO ' + oppElo), '👥');
+  resetOnlineChatUI(oppName);
+  setupGameUI(oppName, isRankedMode() ? oppRank : ('ELO ' + oppElo), oppPhoto || '👥');
 
   const badge = document.getElementById('gameModeBadge');
   if(badge){
@@ -7585,13 +8210,63 @@ function handleOnlineData(data){
     currentGameInfo = {
       opponentName: data.profile.name || 'Rakip',
       opponentElo: data.profile.elo || 1200,
-      opponentRank: data.profile.rankName || 'Cadet III'
+      opponentRank: data.profile.rankName || 'Cadet III',
+      opponentPhoto: data.profile.photoURL || null
     };
+    if(!isHost && data.timeControl && moveHistory.length === 0){
+      selectedTimeControl = data.timeControl;
+      whiteTime = data.timeControl.time;
+      blackTime = data.timeControl.time;
+      whiteIncrement = data.timeControl.increment || 0;
+      blackIncrement = data.timeControl.increment || 0;
+      updateClockDisplay();
+    }
+    if(data.variant && data.variant !== 'standard' && moveHistory.length === 0 && typeof window.applyOnlineVariantSetup === 'function'){
+      window.applyOnlineVariantSetup(data.variant, data.customFen || null);
+    }
     setupGameUI(
       currentGameInfo.opponentName,
       isRankedMode() ? currentGameInfo.opponentRank : ('ELO ' + currentGameInfo.opponentElo),
-      '👥'
+      currentGameInfo.opponentPhoto || '👥'
     );
+    return;
+  }
+  if(data.type === 'chat'){
+    receiveOnlineChatMessage(data);
+    return;
+  }
+  if(data.type === 'drop'){
+    const fenBefore = game.fen();
+    if(data.fen){
+      try { game.load(data.fen); } catch(e){ return; }
+    } else if(data.piece && data.to){
+      const oppColor = playerColor === 'w' ? 'b' : 'w';
+      game.put({ type: data.piece, color: oppColor }, data.to);
+      const parts = game.fen().split(' ');
+      parts[1] = playerColor;
+      parts[3] = '-';
+      game.load(parts.join(' '));
+    }
+    if(typeof data.whiteTime === 'number' && typeof data.blackTime === 'number'){
+      whiteTime = data.whiteTime;
+      blackTime = data.blackTime;
+      updateClockDisplay();
+    }
+    const oppColor = playerColor === 'w' ? 'b' : 'w';
+    lastMove = { from: data.to, to: data.to };
+    moveHistory.push({
+      from: data.to, to: data.to, san: data.san || `${(data.piece || 'p').toUpperCase()}@${data.to}`,
+      fen: game.fen(), fenBefore, color: oppColor
+    });
+    renderCurrentBoard();
+    renderMovesList();
+    updateStatus();
+    updateLiveEvalBar();
+    playMoveSound(false);
+    showToast(`🌀 Opponent dropped ${(data.piece || 'p').toUpperCase()} onto ${(data.to || '').toUpperCase()}!`);
+    if(clockRunning) lastTickTime = Date.now();
+    if(game.game_over()) handleGameOver();
+    else { isPlayerTurn = true; updateTurnIndicator(); }
     return;
   }
   if(data.type === 'move'){
@@ -7599,9 +8274,18 @@ function handleOnlineData(data){
     const obj = { from:data.from, to:data.to };
     if(data.promotion) obj.promotion = data.promotion;
     let result;
-    try{ result = game.move(obj); }catch(e){ return; }
+    const isAntichess = typeof window.getActiveVariantKey === 'function' && window.getActiveVariantKey() === 'antichess';
+    if(isAntichess && typeof window.executeAntichessMove === 'function'){
+      result = window.executeAntichessMove(game, data.from, data.to, data.promotion);
+    } else {
+      try{ result = game.move(obj); }catch(e){ return; }
+    }
     if(!result) return;
-    if(clockRunning){
+    if(typeof data.whiteTime === 'number' && typeof data.blackTime === 'number'){
+      whiteTime = data.whiteTime;
+      blackTime = data.blackTime;
+      updateClockDisplay();
+    } else if(clockRunning){
       if(result.color === 'w' && whiteIncrement > 0) whiteTime += whiteIncrement;
       if(result.color === 'b' && blackIncrement > 0) blackTime += blackIncrement;
     }
@@ -7615,9 +8299,12 @@ function handleOnlineData(data){
     updateStatus();
     updateLiveEvalBar();
     playMoveSound(!!result.captured);
-  if(result.captured){
-    triggerPieceCaptureImpact(result.piece, result.captured, to, result.color);
-  }
+    if(result.captured){
+      triggerPieceCaptureImpact(result.piece, result.captured, data.to, result.color);
+    }
+    if(typeof window.checkVariantRulesAfterMove === 'function'){
+      window.checkVariantRulesAfterMove(result.color, data.to, !!result.captured, result.captured || null);
+    }
     setTimeout(()=>analyzeMove(moveHistory.length - 1), 25);
     if(clockRunning) lastTickTime = Date.now();
     if(game.game_over()) handleGameOver();
@@ -7728,6 +8415,14 @@ async function findMatch(isRankedQueue){
     if(rankedMatchmakingActive && rStatus) rStatus.textContent = msg;
     else if(status) status.textContent = msg;
   };
+
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    const rBtn = document.getElementById('rankedOnlineBtnText');
+    if(rankedMatchmakingActive && rBtn) rBtn.textContent = 'Aranıyor... (İptal)';
+    setStatusMsg('🔥 Firebase Realtime Database üzerinde canlı rakip aranıyor...');
+    await window.ArdaFirebase.findQuickMatch(rankedMatchmakingActive);
+    return;
+  }
 
   setStatusMsg('📡 Localhost sekmeleri ve online odalar taranıyor...');
 
@@ -7862,6 +8557,9 @@ function tryHostSlot(roomId){
 function cancelMatchmaking(){
   matchmakingActive = false;
   rankedMatchmakingActive = false;
+  if(window.ArdaFirebase && window.ArdaFirebase.cancelQuickMatch){
+    window.ArdaFirebase.cancelQuickMatch();
+  }
   closeAllOnlineConnections();
   resetMatchmakingButtons();
   const status = document.getElementById('matchStatus');
@@ -7879,6 +8577,10 @@ function openTourney(){
   document.getElementById('tourneyJoinBox').style.display = 'none';
 }
 function leaveTourney(){
+  if(window.ArdaFirebase && window.ArdaFirebase.leaveTournament){
+    window.ArdaFirebase.leaveTournament();
+  }
+  tourney.useFirebase = false;
   if(tourney.hostPeer && !tourney.hostPeer.destroyed){ try{tourney.hostPeer.destroy();}catch(e){} }
   if(tourney.hostConn){ try{tourney.hostConn.close();}catch(e){} }
   if(tourney.matchPeer && !tourney.matchPeer.destroyed){ try{tourney.matchPeer.destroy();}catch(e){} }
@@ -7896,6 +8598,10 @@ function tourneyShowJoin(){
   document.getElementById('tourneyJoinBox').style.display = 'block';
 }
 function tourneyCreate(){
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    window.ArdaFirebase.createTournament();
+    return;
+  }
   const code = 'T' + Math.floor(1000 + Math.random() * 9000);
   tourney.active = true; tourney.isHost = true; tourney.code = code;
   tourney.round = 0; tourney.results = {}; tourney.players = [];
@@ -8114,8 +8820,12 @@ function startTourneyGame(){
   startClock();
 }
 function tourneyJoin(){
-  const code = document.getElementById('tourneyCodeInput').value.trim();
+  const code = document.getElementById('tourneyCodeInput').value.trim().toUpperCase();
   if(!code){ showToast('Lütfen turnuva kodunu gir'); return; }
+  if(window.ArdaFirebase && window.ArdaFirebase.isConnected && window.ArdaFirebase.isConnected()){
+    window.ArdaFirebase.joinTournament(code);
+    return;
+  }
   tourney.active = true; tourney.isHost = false; tourney.code = code; tourney.hostConn = null;
   tourney.myName = currentUser || ('Oyuncu-' + Math.floor(Math.random()*9000 + 1000));
   document.getElementById('tourneyStart').style.display = 'none';
@@ -8190,6 +8900,7 @@ function saveSolvedEpisodes(){
   try {
     localStorage.setItem('ustaSolvedEpisodes', JSON.stringify([...solvedEpisodes]));
   } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.scheduleCloudSync) window.ArdaFirebase.scheduleCloudSync();
   updateWorldProgressDisplay();
 }
 
@@ -8246,38 +8957,107 @@ function switchSeason(sId){
 function renderSeasonInfo(){
   const s = SEASONS_DATA.find(x => x.id === activeSeasonId) || SEASONS_DATA[0];
   let solvedCount = 0;
+  let bossesSolved = 0;
   for(let ep=1; ep<=70; ep++){
-    if(solvedEpisodes.has(`s${s.id}_e${ep}`)) solvedCount++;
+    if(solvedEpisodes.has(`s${s.id}_e${ep}`)){
+      solvedCount++;
+      if(ep % 10 === 0) bossesSolved++;
+    }
   }
   const pct = Math.round((solvedCount / 70) * 100);
+  const masteryBadge = pct >= 100 ? '👑 GRANDMASTER' : pct >= 75 ? '🥇 GOLD' : pct >= 50 ? '🥈 SILVER' : pct >= 25 ? '🥉 BRONZE' : '🌱 CHALLENGER';
 
   const iconEl = document.getElementById('seasonBigIcon');
   if(iconEl) iconEl.textContent = s.icon;
   const titleEl = document.getElementById('seasonTitle');
-  if(titleEl) titleEl.textContent = `Sezon ${s.id}: ${s.title}`;
+  if(titleEl) titleEl.textContent = `Season ${s.id}: ${s.title}`;
   const descEl = document.getElementById('seasonDesc');
   if(descEl) descEl.textContent = s.desc;
   const barEl = document.getElementById('seasonProgressBar');
   if(barEl) barEl.style.width = pct + '%';
   const textEl = document.getElementById('seasonProgressText');
-  if(textEl) textEl.textContent = `${solvedCount} / 70 Bölüm Tamamlandı (%${pct})`;
+  if(textEl){
+    textEl.textContent = `${solvedCount}/70 Solved (${pct}%) • ⭐ ${solvedCount * 3}/210 Stars • 👑 Bosses: ${bossesSolved}/7 • ${masteryBadge}`;
+  }
+}
+
+let worldEpisodeFilter = 'all';
+
+function setWorldEpisodeFilter(f){
+  worldEpisodeFilter = f || 'all';
+  renderEpisodesGrid();
+}
+
+function playNextUnsolvedWorldEpisode(){
+  const seasonPuzzles = PUZZLES_700[String(activeSeasonId)] || [];
+  for(const p of seasonPuzzles){
+    if(!solvedEpisodes.has(`s${activeSeasonId}_e${p.ep}`)){
+      openSeasonEpisode(activeSeasonId, p.ep);
+      return;
+    }
+  }
+  showToast(`🏆 All 70 episodes in Season ${activeSeasonId} are already solved!`);
 }
 
 function renderEpisodesGrid(){
   const grid = document.getElementById('episodesGrid');
   if(!grid) return;
   const seasonPuzzles = PUZZLES_700[String(activeSeasonId)] || [];
-  
-  grid.innerHTML = seasonPuzzles.map((p) => {
+
+  // Inject quick toolbar (Play Next + Filter Pills) once above episodesGrid
+  let toolbar = document.getElementById('worldEpisodesToolbar');
+  if(!toolbar && grid.parentNode){
+    toolbar = document.createElement('div');
+    toolbar.id = 'worldEpisodesToolbar';
+    toolbar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px';
+    grid.parentNode.insertBefore(toolbar, grid);
+  }
+  if(toolbar){
+    const pills = [
+      { id: 'all', label: '✨ All (70)' },
+      { id: 'unsolved', label: '🎯 Unsolved' },
+      { id: 'solved', label: '✅ Solved' },
+      { id: 'boss', label: '👑 Bosses' }
+    ];
+    toolbar.innerHTML = `
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        ${pills.map(fl => `<button type="button" class="${worldEpisodeFilter === fl.id ? 'primary' : ''}" style="padding:5px 10px;font-size:11.5px" onclick="setWorldEpisodeFilter('${fl.id}')">${fl.label}</button>`).join('')}
+      </div>
+      <button type="button" class="gold" style="padding:6px 12px;font-size:12px;font-weight:800" onclick="playNextUnsolvedWorldEpisode()">▶ Continue Next Unsolved</button>
+    `;
+  }
+
+  const motifs = ['Tactic', 'Fork', 'Pin', 'Skewer', 'Elite', 'Discovery', 'Endgame', 'Sacrifice', 'Mate Net', 'BOSS'];
+  const filtered = seasonPuzzles.filter(p => {
+    const key = `s${activeSeasonId}_e${p.ep}`;
+    const isSolved = solvedEpisodes.has(key);
+    const isBoss = p.ep % 10 === 0;
+    if(worldEpisodeFilter === 'solved') return isSolved;
+    if(worldEpisodeFilter === 'unsolved') return !isSolved;
+    if(worldEpisodeFilter === 'boss') return isBoss;
+    return true;
+  });
+
+  grid.innerHTML = filtered.map((p) => {
     const ep = p.ep;
     const key = `s${activeSeasonId}_e${ep}`;
     const isSolved = solvedEpisodes.has(key);
     const prevKey = `s${activeSeasonId}_e${ep-1}`;
-    const isUnlocked = (ep === 1 || solvedEpisodes.has(prevKey) || solvedEpisodes.has(key));
+    const isBoss = ep % 10 === 0;
+    const isElite = !isBoss && ep % 5 === 0;
+    // Unlock first 3 episodes of every season + any episode after a solved one
+    const isUnlocked = (ep <= 3 || solvedEpisodes.has(prevKey) || solvedEpisodes.has(key));
+    const motif = motifs[(ep - 1) % motifs.length];
+    const badgeHtml = isBoss
+      ? `<div class="ep-tier-tag boss">👑 BOSS</div>`
+      : isElite
+      ? `<div class="ep-tier-tag elite">⚔️ ELITE</div>`
+      : `<div class="ep-tier-tag">${motif}</div>`;
 
     return `
-      <div class="ep-card ${isSolved ? 'solved' : ''} ${!isUnlocked ? 'locked' : ''}" 
-           onclick="${isUnlocked ? `openSeasonEpisode(${activeSeasonId}, ${ep})` : `showToast('Önce önceki bölümü çözmelisin!')`}">
+      <div class="ep-card ${isSolved ? 'solved' : ''} ${!isUnlocked ? 'locked' : ''} ${isBoss ? 'ep-boss-card' : ''}"
+           onclick="${isUnlocked ? `openSeasonEpisode(${activeSeasonId}, ${ep})` : `showToast('Solve the previous episode to unlock Episode ${ep}!')`}">
+        ${badgeHtml}
         <div class="ep-num">${ep}</div>
         <div class="ep-stars">${isSolved ? '★★★' : isUnlocked ? '☆☆☆' : '🔒'}</div>
       </div>
@@ -9207,6 +9987,7 @@ function unlockAchievement(achId){
   try {
     localStorage.setItem('ustaAchievements', JSON.stringify([...unlockedAchievements]));
   } catch(e){}
+  if(window.ArdaFirebase && window.ArdaFirebase.scheduleCloudSync) window.ArdaFirebase.scheduleCloudSync();
   const ach = ACHIEVEMENTS_DEF.find(a => a.id === achId);
   if(ach){
     const sub = ach.easterEgg ? ` (${ach.easterEgg})` : '';
@@ -9364,7 +10145,11 @@ function showProfile(){
         <div style="font-size:10px;color:var(--gold)">VIEW 100 ACHIEVEMENTS</div>
       </div>
     </div>
-    <div style="display:flex;gap:8px;margin-top:12px">
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button onclick="openLeaderboardModal()" style="flex:1;font-size:11px;background:#14332b;border-color:#10b981;color:#6ee7b7">🏆 Global Leaderboard</button>
+      <button onclick="promptChangeDisplayHandle()" style="flex:1;font-size:11px;background:#262318;border-color:var(--gold);color:var(--gold)">✏️ Change Handle</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
       <button onclick="exportUserData()" style="flex:1;font-size:11px;background:#1e2538">💾 Verileri Yedekle (.json)</button>
       <button onclick="triggerImportUserData()" style="flex:1;font-size:11px;background:#1e2538">📥 Yedek Yükle</button>
       <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importUserData(event)">
@@ -9502,3 +10287,329 @@ window.addEventListener('beforeunload', ()=>{
   if(tourney.hostPeer && !tourney.hostPeer.destroyed){ try{ tourney.hostPeer.destroy(); }catch(e){} }
   if(tourney.matchPeer && !tourney.matchPeer.destroyed){ try{ tourney.matchPeer.destroy(); }catch(e){} }
 });
+
+
+/* ============================================================
+   FIREBASE AUTH, CLOUD SYNC, CHAT & LEADERBOARD BRIDGE
+   ============================================================ */
+function updateUserBarAvatarUI(photoURL, name){
+  const img = document.getElementById('userBarAvatar');
+  if(!img) return;
+  if(photoURL && (photoURL.startsWith('http://') || photoURL.startsWith('https://') || photoURL.startsWith('data:image/'))){
+    img.src = photoURL;
+    img.alt = name || 'User';
+    img.style.display = 'inline-block';
+  } else {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+  }
+}
+
+function signInWithGoogle(){
+  if(window.ArdaFirebase && window.ArdaFirebase.signInWithGoogle){
+    window.ArdaFirebase.signInWithGoogle();
+  } else {
+    showToast('⏳ Firebase Auth yükleniyor, lütfen 1 saniye sonra tekrar dene...');
+  }
+}
+
+function openLeaderboardModal(){
+  if(window.ArdaFirebase && window.ArdaFirebase.openLeaderboardModal){
+    window.ArdaFirebase.openLeaderboardModal();
+  } else {
+    showToast('⏳ Firebase Leaderboard bağlanıyor...');
+  }
+}
+
+function promptChangeDisplayHandle(){
+  if(window.ArdaFirebase && window.ArdaFirebase.promptChangeHandle){
+    window.ArdaFirebase.promptChangeHandle();
+  } else {
+    showToast('Firebase bağlantısı bekleniyor...');
+  }
+}
+
+function resetOnlineChatUI(oppName){
+  const box = document.getElementById('onlineChatMessages');
+  if(!box) return;
+  box.innerHTML = '';
+  appendOnlineChatLine('sys', '', 'Connected with ' + (oppName || 'Opponent') + ' via Firebase Live.');
+}
+
+function appendOnlineChatLine(kind, sender, text){
+  const box = document.getElementById('onlineChatMessages');
+  if(!box) return;
+  const div = document.createElement('div');
+  div.className = 'chat-msg-item ' + kind;
+  if(kind === 'sys'){
+    div.textContent = text;
+  } else {
+    const sSpan = document.createElement('span');
+    sSpan.className = 'sender';
+    sSpan.textContent = sender + ':';
+    const tSpan = document.createElement('span');
+    tSpan.textContent = ' ' + text;
+    div.appendChild(sSpan);
+    div.appendChild(tSpan);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendOnlineChatMessage(){
+  const inp = document.getElementById('onlineChatInput');
+  if(!inp) return;
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value = '';
+  transmitChatText(msg);
+}
+
+function sendQuickChatEmote(emoteText){
+  transmitChatText(emoteText);
+}
+
+async function transmitChatText(text){
+  if(!isOnlineMode() || !isOnlineConnected()){
+    showToast('Aktif online maç yok');
+    return;
+  }
+  if(typeof window.checkAndEnforceChatMod === 'function'){
+    const allowed = await window.checkAndEnforceChatMod(text, currentUser || 'Player', 'In-Game Match Chat');
+    if(!allowed) return;
+  }
+  const modDb = getModerationDB();
+  if(currentUser && modDb.mutes && modDb.mutes[currentUser]){
+    showToast('🔇 Sohbet susturulduğu için mesaj gönderemezsin.');
+    return;
+  }
+  const clean = String(text).slice(0, 160);
+  const sender = currentUser || 'You';
+  appendOnlineChatLine('me', sender, clean);
+  sendOnlinePacket({ type:'chat', sender, text: clean, ts: Date.now() });
+}
+
+function receiveOnlineChatMessage(data){
+  if(!data || !data.text) return;
+  const sender = data.sender || (currentGameInfo && currentGameInfo.opponentName) || 'Opponent';
+  const clean = String(data.text).slice(0, 160);
+  appendOnlineChatLine('opp', sender, clean);
+  showToast('💬 ' + sender + ': ' + clean, 2400);
+}
+
+window.ArdaAppBridge = {
+  getState(){
+    return {
+      currentUser,
+      photoURL: window.currentUserPhotoURL || null,
+      playerProfile: { ...playerProfile },
+      playerRank: { ...playerRank },
+      rankInfo: getCurrentRankInfo(),
+      solved: [...solvedPuzzles],
+      solvedEpisodes: [...solvedEpisodes],
+      achievements: [...unlockedAchievements],
+      userSettings: { ...userSettings },
+      selectedTimeControl: { ...selectedTimeControl },
+      gameStarted,
+      gameMode,
+      isHost,
+      roomCode,
+      matchmakingActive,
+      rankedMatchmakingActive,
+      fen: game ? game.fen() : '',
+      pgn: (game && typeof game.pgn === 'function') ? game.pgn() : '',
+      moveCount: moveHistory ? moveHistory.length : 0,
+      whiteTime,
+      blackTime
+    };
+  },
+  applyAuthenticatedUser(payload){
+    const uname = payload.username;
+    if(isUserBanned(uname)){
+      authError('loginError', '🚫 BU HESAP YÖNETİCİ TARAFINDAN BANLANDI! Sebep: ' + getBanReason(uname));
+      if(window.ArdaFirebase && window.ArdaFirebase.logout) window.ArdaFirebase.logout();
+      return false;
+    }
+    const users = getUsers();
+    const existing = users[uname] || {};
+    users[uname] = {
+      ...existing,
+      uid: payload.uid || existing.uid || null,
+      email: payload.email || existing.email || null,
+      photoURL: payload.photoURL || existing.photoURL || null,
+      provider: payload.provider || existing.provider || 'firebase',
+      passHash: payload.passHash || existing.passHash || null,
+      profile: payload.profile || existing.profile || { elo:1200, wins:0, draws:0, losses:0 },
+      rank: payload.rank || existing.rank || { ...playerRank },
+      solved: payload.solved || existing.solved || [],
+      solvedEpisodes: payload.solvedEpisodes || existing.solvedEpisodes || [],
+      achievements: payload.achievements || existing.achievements || [],
+      updatedAt: Date.now()
+    };
+    try { localStorage.setItem('ustaUsers', JSON.stringify(users)); } catch(e){}
+
+    currentUser = uname;
+    window.currentUserPhotoURL = users[uname].photoURL || null;
+    playerProfile = { elo:1200, wins:0, draws:0, losses:0, ...users[uname].profile };
+    playerRank = { ...playerRank, ...users[uname].rank };
+    solvedPuzzles = new Set(users[uname].solved || []);
+    solvedEpisodes = new Set(users[uname].solvedEpisodes || []);
+    unlockedAchievements = new Set(users[uname].achievements || []);
+    if(payload.settings){
+      userSettings = { ...userSettings, ...payload.settings };
+      try { localStorage.setItem('ustaUserSettings_v15', JSON.stringify(userSettings)); } catch(e){}
+      applyAllVisualSettings();
+    }
+    try {
+      localStorage.setItem('ustaCurrentUser', uname);
+      localStorage.setItem('ustaSatrancRank', JSON.stringify(playerRank));
+      localStorage.setItem('ustaSolvedEpisodes', JSON.stringify([...solvedEpisodes]));
+      localStorage.setItem('ustaAchievements', JSON.stringify([...unlockedAchievements]));
+    } catch(e){}
+
+    const nameEl = document.getElementById('userBarName');
+    if(nameEl) nameEl.textContent = uname;
+    updateUserBarAvatarUI(window.currentUserPhotoURL, uname);
+
+    ['loginUser','loginPass','regUser','regPass','regPass2'].forEach(id=>{
+      const el = document.getElementById(id); if(el) el.value = '';
+    });
+
+    updateProfileUI();
+    renderRankUI();
+    updateWorldProgressDisplay();
+
+    const loginActive = document.getElementById('loginScreen')?.classList.contains('active');
+    const regActive = document.getElementById('registerScreen')?.classList.contains('active');
+    const anyActive = document.querySelector('.screen.active');
+    if(loginActive || regActive || !anyActive){
+      showScreen('menuScreen');
+    }
+    return true;
+  },
+  updateDisplayHandle(newName){
+    if(!newName) return;
+    const oldName = currentUser;
+    const users = getUsers();
+    if(oldName && users[oldName]){
+      users[newName] = { ...users[oldName], updatedAt: Date.now() };
+      if(oldName !== newName) delete users[oldName];
+      try { localStorage.setItem('ustaUsers', JSON.stringify(users)); } catch(e){}
+    }
+    currentUser = newName;
+    try { localStorage.setItem('ustaCurrentUser', newName); } catch(e){}
+    const nameEl = document.getElementById('userBarName');
+    if(nameEl) nameEl.textContent = newName;
+  },
+  getUsers,
+  hashPassword,
+  authError,
+  showToast,
+  openModal,
+  closeModal,
+  showScreen,
+  getNetworkProfile: getMyNetworkProfile,
+  setRooms50(newRooms){
+    for(let i=1; i<=50; i++){
+      const r = newRooms && (newRooms['room_' + i] || newRooms[i]);
+      if(r && r.players > 0){
+        rooms50State[i] = { id: i, players: r.players, hostName: r.hostName || 'Player' };
+      } else {
+        rooms50State[i] = { id: i, players: 0, hostName: null };
+      }
+    }
+    render50RoomsGrid();
+  },
+  updateServerStatus(up, text){
+    updateWsStatusUI(up, text);
+  },
+  startFirebaseOnlineMatch(opts){
+    if(localDiscoveryInterval){ clearInterval(localDiscoveryInterval); localDiscoveryInterval = null; }
+    matchmakingActive = false;
+    rankedMatchmakingActive = !!opts.isRanked;
+    usingLocalTransport = false;
+    activeLocalMatchId = null;
+    isHost = !!opts.isHost;
+    if(opts.timeControl && opts.timeControl.time){
+      selectedTimeControl = opts.timeControl;
+    }
+    if(peer && !peer.destroyed){ try{ peer.destroy(); }catch(e){} peer = null; }
+    peerConnection = null;
+    resetMatchmakingButtons();
+    startOnlineGame(opts.opponentProfile || null);
+  },
+  startFirebaseTourneyMatch(opts){
+    tourney.active = true;
+    tourney.useFirebase = true;
+    tourney.inMatch = true;
+    tourney.matchRound = opts.round;
+    tourney.matchOpponentName = opts.opponentProfile?.name || 'Turnuva Rakibi';
+    isHost = !!opts.isHost;
+    usingLocalTransport = false;
+    activeLocalMatchId = null;
+    gameMode = isHost ? 'online-host' : 'online-guest';
+    playerColor = isHost ? 'w' : 'b';
+    boardFlipped = !isHost;
+    isPlayerTurn = isHost;
+    gameStarted = true;
+    currentGameInfo = {
+      opponentElo: opts.opponentProfile?.elo || 1200,
+      opponentName: tourney.matchOpponentName,
+      opponentPhoto: opts.opponentProfile?.photoURL || null
+    };
+    if(opts.timeControl && opts.timeControl.time){
+      selectedTimeControl = opts.timeControl;
+    }
+    whiteTime = selectedTimeControl.time;
+    blackTime = selectedTimeControl.time;
+    whiteIncrement = selectedTimeControl.increment || 0;
+    blackIncrement = selectedTimeControl.increment || 0;
+    playerAccuracies = [];
+    drawOfferPending = false;
+    pendingDrawModalOpen = false;
+    startFreshGame();
+    resetOnlineChatUI(tourney.matchOpponentName);
+    setupGameUI(tourney.matchOpponentName, '🏆 Tournament Round ' + opts.round, opts.opponentProfile?.photoURL || '🏆');
+    showScreen('gameScreen');
+    showToast('🏆 Turnuva maçı başladı!');
+    updateClockDisplay();
+    startClock();
+  },
+  setTourneyMeta(code, isHostFlag){
+    tourney.active = true;
+    tourney.useFirebase = true;
+    tourney.code = code;
+    tourney.isHost = isHostFlag;
+  },
+  unlockAchievement(id){
+    unlockAchievement(id);
+  },
+  receivePacket(payload){
+    handleOnlineData(payload);
+  },
+  onOpponentDisconnect(){
+    handleConnectionClose();
+  },
+  resetMatchmakingUI(){
+    matchmakingActive = false;
+    rankedMatchmakingActive = false;
+    resetMatchmakingButtons();
+  },
+  applyCommunityPollCounts(eloVotes, surpriseVotes){
+    if(typeof eloVotes === 'number') communityPollState.eloVotes = eloVotes;
+    if(typeof surpriseVotes === 'number') communityPollState.surpriseVotes = surpriseVotes;
+    try { localStorage.setItem('ustaNextUpdatePoll_v17', JSON.stringify(communityPollState)); } catch(e){}
+    renderCommunityPollUI();
+  },
+  applyModerationDB(cloudMod){
+    if(!cloudMod) return;
+    const merged = {
+      bans: cloudMod.bans || {},
+      mutes: cloudMod.mutes || {},
+      warns: cloudMod.warns || {},
+      vips: cloudMod.vips || [],
+      frozen: cloudMod.frozen || []
+    };
+    try { localStorage.setItem('ustaModDB', JSON.stringify(merged)); } catch(e){}
+  }
+};
